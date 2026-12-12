@@ -31,6 +31,10 @@
 
 运行 `python3 -m simulator.energy_demo` 重放 24 组实验。参见[计量约定、能耗和供电算例](docs/SIM_05.md)及[结果 CSV](docs/SIM_05_results.csv)。时间和功率使用合成参数。
 
+## SIM-06 双向事务
+
+运行 `python3 -m simulator.transaction_demo` 对比请求、确认和故障重试。参见[事务约定、接替轨迹与验证边界](docs/SIM_06.md)及[汇总 CSV](docs/SIM_06_results.csv)。
+
 ## 运行选择模型
 
 在仓库根目录使用 Python 3.10 或更高版本，无需安装其他依赖。
