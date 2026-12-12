@@ -244,10 +244,26 @@ void window() {
     CHECK(accept() == Result::ok && out.sequence == Sequence{0});
 }
 
+void compare() {
+    std::string hex;
+    constexpr char digits[] = "0123456789abcdef";
+    while (std::cin >> hex) {
+        Frame f;
+        const auto result = decode(hex == "-" ? "" : unhex(hex), f);
+        if (result == Result::ok) {
+            for (unsigned char b : wire(f)) std::cout << digits[b >> 4] << digits[b & 15];
+        } else {
+            std::cout << name(result);
+        }
+        std::cout << '\n';
+    }
+}
+
 int main(int argc, char** argv) {
     CHECK(argc == 2);
     const std::string suite = argv[1];
     if (suite == "vectors") vectors();
+    else if (suite == "compare") compare();
     else if (suite == "fields") fields();
     else if (suite == "stream") stream();
     else if (suite == "window") window();

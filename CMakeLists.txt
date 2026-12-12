@@ -54,4 +54,10 @@ if(BUILD_TESTING)
         add_test(NAME differential.${suite} COMMAND Python3::Interpreter
                  "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/diff_reports.py" $<TARGET_FILE:diff_reports> ${suite})
     endforeach()
+
+    add_executable(diff_transactions tests/cpp/diff_transactions.cpp)
+    target_link_libraries(diff_transactions PRIVATE greenhouse_lora)
+    add_test(NAME differential.protocol COMMAND Python3::Interpreter
+             "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/diff_protocol.py"
+             $<TARGET_FILE:frame_tests> $<TARGET_FILE:diff_transactions>)
 endif()
