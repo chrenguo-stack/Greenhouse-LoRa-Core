@@ -2,7 +2,7 @@
 
 2026-12-12 · 公开主机实验 · 基线 [335cf08](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/335cf08)
 
-本计划把[验证路线](architecture.md)拆成十个可以单独复核的阶段。先回答“为什么丢、能否恢复、代价多大”，再决定哪些假设值得上台架验证。所有数值均为可调整的合成测试条件。本文不授权设备访问、无线发射或固件开发。
+本计划把[验证路线](architecture.md)拆成十个初始阶段，随后按评审结果补充验证。先回答“为什么丢、能否恢复、代价多大”，再决定哪些假设值得上台架验证。所有数值均为可调整的合成测试条件。本文不授权设备访问、无线发射或固件开发。
 
 ## 进度与依赖
 
@@ -17,7 +17,8 @@
 | SIM-07 帧与去重 | 06 的逻辑消息 | 版本化字节格式、正反测试向量 | [PR #7](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/7) 待合并，[101 项测试](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48965739632) |
 | SIM-08 模拟串口 | 07 | 虚拟字节流、忙状态与故障注入 | [PR #8](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/8) 待合并，[123 项测试](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48966379478) |
 | SIM-09 容量与稳定性 | 01～08 | 多节点长时回放、指标表、失败样例 | [PR #9](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/9) 待合并，[135 项测试](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48967795519) |
-| SIM-10 准入评审 | 09 | 证据索引、风险与待测清单 | [已评审，建议先返工](SIM_10.md) |
+| SIM-10 准入评审 | 09 | 证据索引、风险与待测清单 | [PR #10](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/10) 待合并，[139 项测试](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48970040700) |
+| SIM-11 有界队列 | 03、04、08～10 | 过载保护、暂存与错峰补发 | [已实现，待合入](SIM_11.md) |
 
 按编号推进。SIM-03 的接收端持续监听，链路碰撞本身不产生 SIM-02 探测超时。SIM-04 再组合两者，显式区分未监听、碰撞、未探测和已安排探测超时。用[公开 PR 列表](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pulls?q=is%3Apr)核对实时进度，测试通过与合入分开记录。
 
@@ -32,6 +33,8 @@
 - SIM-08 分支 feature/sim-08-uart 基于 5d455d7。用同一批向量验证[串口拆分与恢复](SIM_08.md)，每路接收残留有界，持续忙时队列独立截止。仅模拟内存事件。
 - SIM-09 分支 feature/sim-09-capacity 基于 565738f。[30 组 24 小时虚拟实验](SIM_09.md)共生成 457,920 条，另对两个选定样本延长至 7 天和 30 天。保留最差节点全天轨迹。
 - SIM-10 分支 feature/sim-10-review 基于 145990c。已[核对前九个阶段并重放四组边界用例](SIM_10.md)。无线积压无上限，建议先在独立分支验证有界排队与断连暂存，再复审台架准入。
+
+- SIM-11 分支 feature/sim-11-buffering 基于 9a1e61a。已完成[过载和跨午夜断连对照](SIM_11.md)，保留原始信道。后续建议依次验证重启幂等、多网关状态一致性及综合回归。
 
 ## 逐阶段验收
 
@@ -74,6 +77,10 @@
 ### SIM-10 · 评审
 
 逐条列出前九阶段的提交、复现命令、CI、未覆盖假设和失败重放。缺少证据或存在未解释的重复执行、无界队列、双活动路径时列为阻塞。输出可进入台架讨论或需返工的建议，列明实测所需设备、对照与停止条件。实板工作另行决定。
+
+### SIM-11 · 有界无线队列与断连恢复
+
+按 [SIM-11 实验合同](SIM_11.md)验证在服计入上限，逐编号核对替换、拒绝、过期、无线失败、送达及期末存量。对照持续过载、恢复再断连和跨午夜补发。验证其他节点可独立推进，保留 SIM-10 原始反例。
 
 ## 每个阶段如何交付
 
