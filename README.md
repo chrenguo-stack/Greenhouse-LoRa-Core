@@ -13,7 +13,7 @@
 
 ## 起点
 
-请先看[SIM-01～SIM-13 执行计划](docs/SIMULATION_PLAN.md)，核对依赖、验收用例和各阶段 PR。
+请先看[SIM-01～SIM-14 执行计划](docs/SIMULATION_PLAN.md)，核对依赖、验收用例和各阶段 PR。
 
 继续 N3-L 开发请阅读[新对话交接文档](docs/N3L_HANDOFF.md)，其中包含当前进度、下一项任务及验收用例。
 
@@ -62,6 +62,10 @@
 ## SIM-13 多网关状态与旧路径失效
 
 运行 `python3 -m simulator.authority_demo` 重放[分歧、回切及重启](docs/SIM_13.md)。由节点核对当前网关、启动号和路径版本。
+
+## SIM-14 综合回归与准入复审
+
+运行 `python3 -m unittest discover -s tests -p test_integration.py -v` 检查路径、帧窗口、重启与补发的组合行为。[复审报告](docs/SIM_14.md)列出风险、C++ 接口及 CORE-01～05 规划。
 
 ## 运行选择模型
 

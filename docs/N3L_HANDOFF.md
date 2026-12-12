@@ -1,6 +1,6 @@
 # N3-L 新对话交接 · 公开链路模拟
 
-更新于 2026-12-12。范围为 [Greenhouse-LoRa-Core](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core) 中可独立复现的主机实验。本分支已完成[SIM-13 多网关分歧与旧路径失效](SIM_13.md)。原批处理信道保留作对照，台架准入仍待复审。先核对各 PR 是否已合入 main，再运行全套测试和重放示例。下一阶段只用合成数据和公开参数，暂不开发固件或接入设备。
+更新于 2026-12-12。范围为 [Greenhouse-LoRa-Core](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core) 中可独立复现的主机实验。本分支已完成[SIM-14 综合回归与准入复审](SIM_14.md)。原批处理信道保留作对照，台架准入仍待复审。先核对各 PR 是否已合入 main，再运行全套测试和重放示例。下一阶段只用合成数据和公开参数，暂不开发固件或接入设备。
 
 ## 已有成果与边界
 
@@ -46,7 +46,7 @@ python3 -m unittest discover -s tests -v
 
 ## 后续顺序
 
-按 [SIM-01～SIM-13 执行计划](SIMULATION_PLAN.md) 的进度表及验收用例继续。先核对健康模拟 [PR #1](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/1) 和共享信道 [PR #3](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/3) 的合入情况，避免重复开发。
+按 [SIM-01～SIM-14 执行计划](SIMULATION_PLAN.md) 的进度表及验收用例继续。先核对健康模拟 [PR #1](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/1) 和共享信道 [PR #3](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/3) 的合入情况，避免重复开发。
 
 1. 核对 SIM-04 和 SIM-05 的合入状态。用 python3 -m simulator.energy_demo 复现 24 组结果。时间和功率仅为合成输入。
 2. 核对 feature/sim-06-transactions 的合入状态。用 python3 -m simulator.transaction_demo 复现事务统计。核对 feature/sim-07-frames 后运行 python3 -m simulator.frame_demo。核对 feature/sim-08-uart 后运行 python3 -m simulator.uart_demo，对照 [SIM-08 轨迹](SIM_08_trace.csv)。仅使用内存事件。
@@ -54,4 +54,5 @@ python3 -m unittest discover -s tests -v
 4. 核对 feature/sim-10-review 的合入情况。运行 `python3 -m unittest discover -s tests -p test_review.py -v` 复现四组边界对照。测试通过只表示现象可重现。
 5. 核对 feature/sim-11-buffering 的合入情况。运行 `python3 -m simulator.buffering_demo` 核对[过载及 48 小时模拟结果](SIM_11_results.csv)。
 6. 核对 feature/sim-12-recovery 的合入情况。运行 `python3 -m simulator.recovery_demo` 对照[恢复轨迹](SIM_12_trace.csv)。
-7. 核对 feature/sim-13-authority 的合入情况。运行 `python3 -m simulator.authority_demo` 对照[路径切换轨迹](SIM_13_trace.csv)。建议 SIM-14 用独立分支和 PR 综合回归，复审核心接口、未覆盖假设与台架准入。未授权实板工作。
+7. 核对 feature/sim-13-authority 的合入情况。运行 `python3 -m simulator.authority_demo` 对照[路径切换轨迹](SIM_13_trace.csv)。
+8. 核对 feature/sim-14-review 的合入状态。按[复审记录](SIM_14.md)运行组合测试并核实待合入依赖。建议下一阶段单独建立 CORE-01 分支及 PR，先做主机 C++ 工程和接口，暂不开发固件或接入设备。

@@ -20,7 +20,8 @@
 | SIM-10 准入评审 | 09 | 证据索引、风险与待测清单 | [PR #10](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/10) 待合并，[139 项测试](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48970040700) |
 | SIM-11 有界队列 | 03、04、08～10 | 过载保护、暂存与错峰补发 | [PR #11](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/11) 待合并，[154 项测试](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48985768120) |
 | SIM-12 重启幂等 | 06、07、10 | 执行记录、故障注入和原编号查询 | [PR #12](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/12) 待合并，[162 项测试](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48986224541) |
-| SIM-13 多网关一致性 | 02、06、10、12 | 节点选路、旧路径失效、重启与回切 | [已实现，待合入](SIM_13.md) |
+| SIM-13 多网关一致性 | 02、06、10、12 | 节点选路、旧路径失效、重启与回切 | [PR #13](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/13) 待合并，[171 项测试](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48986748042) |
+| SIM-14 综合复审 | 01～13 | 组合回归、风险复审与核心接口规划 | [建议进入主机 CORE-01](SIM_14.md) |
 
 按编号推进。SIM-03 的接收端持续监听，链路碰撞本身不产生 SIM-02 探测超时。SIM-04 再组合两者，显式区分未监听、碰撞、未探测和已安排探测超时。用[公开 PR 列表](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pulls?q=is%3Apr)核对实时进度，测试通过与合入分开记录。
 
@@ -41,6 +42,8 @@
 - SIM-12 分支 feature/sim-12-recovery 基于 8f942b1。完成[六组重放和五个进程中断点验证](SIM_12.md)，未决状态停止自动重做。下一项建议验证多网关状态一致性。
 
 - SIM-13 分支 feature/sim-13-authority 基于 fb46576。已重放[多网关分歧、切换和重启](SIM_13.md)。下一项建议 SIM-14 综合回归与准入复审。
+
+- SIM-14 分支 feature/sim-14-review 基于 0e518cf，复核 17 份 CSV，增加 6 项组合测试。先校验路径再更新去重窗口。建议按 [CORE-01～05 规划](SIM_14.md#后续开发建议)推进主机开发，实板仍暂缓。
 
 ## 逐阶段验收
 
@@ -95,6 +98,10 @@
 ### SIM-13 · 多网关状态与路径失效
 
 按 [SIM-13 合同](SIM_13.md)注入通知乱序、失联、回切和重启。每个时刻至多一个网关可提交有效业务。旧版本请求和回执不能在同名网关回切后重新有效，跨路径重试仍须遵守执行记录。
+
+### SIM-14 · 综合复审
+
+核对前十三阶段回归、归档与 CI，复审 SIM-10 风险，验证字节流、路径、去重、重启和补发接口组合。分别记录主机开发和实板准入结论。
 
 ## 每个阶段如何交付
 

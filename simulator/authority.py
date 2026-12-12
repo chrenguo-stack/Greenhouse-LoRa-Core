@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from .frames import REQUEST, RECEIPT, Frame, Receiver, decode
 from .health import Monitor, Probe
 from .recovery import Journal
 from .transactions import Command, Receipt
@@ -113,3 +114,22 @@ class Authority:
         if self._reject(source, notice, expected) or not isinstance(reply, Receipt):
             return False
         return self.journal.query(expected, self.now) == ("cached", reply)
+
+    def receive_frame(self, receiver: Receiver, source: str, notice: Notice, data: bytes):
+        """Check trusted path metadata before mutating the shared sequence window."""
+        frame = decode(data)
+        if frame.kind != REQUEST:
+            return "wrong_kind", None
+        rejection = self._reject(source, notice, frame.command)
+        if rejection:
+            return rejection, None
+        # Keep Receiver's normal validation and session rules intact.
+        if receiver.receive(source, data) is None:
+            return "duplicate", None
+        return self.journal.accept(frame.command, self.now)
+
+    def matches_ack(self, source: str, notice: Notice, expected: Command,
+                    waiting_attempt: int, frame: Frame) -> bool:
+        """Additional check for an already decoded and session-checked receipt."""
+        return (frame.kind == RECEIPT and frame.attempt == waiting_attempt
+                and self.valid_reply(source, notice, expected, frame.message))
