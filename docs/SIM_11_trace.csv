@@ -1,0 +1,12 @@
+case,node,id,ready,saved,status,tick,attempts
+short,n,0,0,1,delivered,12,1
+short,n,1,10,0,delivered,11,1
+expired,n,0,0,1,timeout,10,0
+expired,n,1,10,0,delivered,11,1
+overflow,n,0,0,1,replaced,2,0
+overflow,n,1,1,1,replaced,10,0
+overflow,n,2,2,1,delivered,12,1
+overflow,n,3,10,0,delivered,11,1
+flap,n,0,0,1,delivered,6,1
+flap,n,1,1,1,timeout,20,0
+flap,n,2,2,1,delivered,21,1
