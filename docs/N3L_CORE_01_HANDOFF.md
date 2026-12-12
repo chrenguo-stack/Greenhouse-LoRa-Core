@@ -2,7 +2,11 @@
 
 2026-12-12 · 公开版 · SIM-01～SIM-14 已完成分支开发与验证，下一阶段为 CORE-01。
 
-## CORE-01 分支进度
+## CORE-02 分支进度
+
+feature/core-02-frames 从 #15 的 777378f 建立。[CORE-02](CORE_02.md) 已加入 v1 编解码、接收流恢复和共享会话窗口，测试命令见 [README](../README.md)。先核对 [CORE-02 PR](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pulls?q=is%3Apr+head%3Afeature%2Fcore-02-frames) 的实际提交、CI 及前序依赖。下一阶段另建 CORE-03 分支及 PR，按 [执行计划](CORE_PLAN.md) 对照选路、健康、启动号和路径版本轨迹，接入可信路径判定。仍限主机合成输入。
+
+## CORE-01 分支进度（历史记录）
 
 本分支 feature/core-01-foundation 从 #14 的 f935972 建立。[原交接 V2.0](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/blob/9acd80eb1e478c8ae683b57b0a3a6b48dc706045/docs/N3L_CORE_01_HANDOFF.md) 单独保存在 9acd80e。下文启动指令、基线、清单和环境描述保留为开工快照。
 
