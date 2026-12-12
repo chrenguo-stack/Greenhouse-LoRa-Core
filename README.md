@@ -17,6 +17,10 @@
 
 继续开发请阅读 [CORE 交接](docs/N3L_CORE_01_HANDOFF.md) 和 [CORE-01～05 执行计划](docs/CORE_PLAN.md)。[早期交接](docs/N3L_HANDOFF.md)保留模拟阶段的验收依据。
 
+## CORE-05 跨语言差异测试与综合复审
+
+[复审报告](docs/CORE_05.md)记录帧、选路、事务与九组 48 小时虚拟上报的对照结果。ReportState 的 attempts 统计已完成尝试，in_service 标识仍在服的样本，saved 只在实际暂存时设置。按下方命令构建后，运行 `ctest --test-dir build -R differential -V --no-tests=error` 可单独重放本阶段。硬件验证仍待另行评审。
+
 ## CORE-04 有界采样与控制事务
 
 [调度、恢复合同与回归结果](docs/CORE_04.md)说明两类业务的边界。周期采样使用 [ReportQueue](include/greenhouse_lora/reports.hpp)。控制命令使用 [Transaction、Executor 和 MemoryJournal](include/greenhouse_lora/transactions.hpp)，通过当前路径及会话窗口核验，未决命令不自动重做。只模拟保留内存的执行端重启。

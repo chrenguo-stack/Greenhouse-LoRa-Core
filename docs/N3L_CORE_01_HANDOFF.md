@@ -1,8 +1,14 @@
 # N3-L 项目开发交接文档 V2.0
 
-2026-12-12 · 公开版 · SIM-01～SIM-14 已完成分支开发与验证，下一阶段为 CORE-01。
+2026-12-12 · 公开版 · SIM-01～SIM-14 及 CORE-01～05 已完成主机分支开发。合入状态须实时核对。
 
-## CORE-04 分支进度
+## CORE-05 分支进度
+
+feature/core-05-differential 从 #18 的 d9824e2 建立。先读[综合复审](CORE_05.md)和[执行计划](CORE_PLAN.md)，核对 [CORE-05 PR](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pulls?q=is%3Apr+head%3Afeature%2Fcore-05-differential)、当前 main、前序 PR、head 和 CI。按 [README](../README.md) 复现。Python 参考 f935972，队列统计修正 45dabe8，完整差异测试 57ff0ca。新调用方注意区分已完成尝试和仍在服记录。
+
+现有五阶段计划到此结束。后续建议先做主机侧协议和存储设计复审，明确身份认证、计数耗尽、时钟同步、采样兼容和恢复合同。未授权合并、发布、固件或台架工作。继续保持公私隔离。下文各阶段为历史快照。
+
+## CORE-04 分支进度（历史记录）
 
 feature/core-04-transactions 从 #17 的 992ced9 建立。[CORE-04](CORE_04.md) 加入单节点有界采样、控制事务、多记录内存账本及中断重放。按 [README](../README.md) 复现。核对 [CORE-04 PR](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pulls?q=is%3Apr+head%3Afeature%2Fcore-04-transactions) 的实际 head、CI 与依赖，再为 CORE-05 单独建分支和 PR。下一项按 [执行计划](CORE_PLAN.md) 扩大跨语言逐帧、逐消息、逐回执及峰值对照，复审硬件前置条件。真实掉电、身份认证与现场容量仍未验证。继续限定公开主机开发。
 
