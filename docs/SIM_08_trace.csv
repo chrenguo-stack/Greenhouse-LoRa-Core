@@ -1,0 +1,11 @@
+tick,input_bytes,rx_sequences,buffered,peak,discarded,timeouts,a_busy,a_events,a_pending,b_events
+0,6,,1,1,5,0,1,,1,sent(101)
+1,19,,20,20,5,0,1,,2,sent(102)
+2,168,11 13 14,0,47,52,0,1,full(3),2,sent(103)
+3,63,,63,63,52,0,1,,2,sent(104)
+4,0,,63,63,52,0,1,timeout(1),1,sent(105)
+5,0,,63,63,52,0,1,timeout(2),0,sent(106)
+6,0,,63,63,52,0,0,sent(4),0,sent(107)
+7,47,15 16,0,63,68,1,1,,1,sent(108)
+8,10,,10,63,68,1,0,sent(5),1,sent(109)
+9,37,17,0,63,68,1,0,sent(6),0,sent(110)
