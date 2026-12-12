@@ -13,9 +13,19 @@
 
 ## 起点
 
+请先看[SIM-01～SIM-10 执行计划](docs/SIMULATION_PLAN.md)，核对依赖、验收用例和各阶段 PR。
+
 继续 N3-L 开发请阅读[新对话交接文档](docs/N3L_HANDOFF.md)，其中包含当前进度、下一项任务及验收用例。
 
 从一个节点、两个可选网关开始，比较链路稳定性与故障接替。参与开发前请先阅读仓库内的协作说明，并在变更中注明模型假设与验证范围。
+
+## SIM-03 共享信道实验
+
+运行 `python3 -m simulator.uplink_demo` 比较同步上报、固定重试、分散退避和错峰上报。参见[输入约定、轨迹和结果](docs/SIM_03.md)。
+
+## SIM-04 监听与接替
+
+运行 `python3 -m simulator.listening_demo` 对比不同唤醒策略的送达数、收到过的节点数和恢复时间。参见[监听实验和复现方法](docs/SIM_04.md)。
 
 ## 运行选择模型
 
@@ -25,4 +35,4 @@
 python3 -m unittest discover -s tests -v
 ```
 
-参阅 [设计与验证路线](docs/architecture.md) 和 [开发约定](AGENTS.md)。当前版本只覆盖主机端选择模型。
+参阅 [设计与验证路线](docs/architecture.md) 和 [开发约定](AGENTS.md)。可在主机上[重放网关失效与接替](docs/architecture.md#重放接替)。
