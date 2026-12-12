@@ -50,6 +50,8 @@ python3 -m unittest discover -s tests -v
 
 ## 后续顺序
 
-1. 增加并发上报、有限重试、休眠与唤醒。分开计算串口时间、空中时间和等待时间，对比不同监听策略下的丢包、接替时长和能耗。
-2. 模拟双向请求与确认，验证命令编号、重复执行保护、响应超时和切换时迟到的确认。分别报告典型延迟与高分位延迟。
-3. 按[设计与验证路线](architecture.md)编写帧格式、测试向量和模拟串口，再进入硬件验证。将模拟、编译、台架与现场结果分开记录。
+按 [SIM-01～SIM-10 执行计划](SIMULATION_PLAN.md) 的进度表及验收用例继续。先核对健康模拟 [PR #1](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/1) 和共享信道 [PR #3](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/3) 的合入情况，避免重复开发。
+
+1. SIM-04 用常听基线对比周期监听、休眠与唤醒。SIM-05 分开计算串口、空中和等待时间，记录各状态能耗。
+2. SIM-06 模拟双向请求、超时、幂等与迟到确认。SIM-07、SIM-08 验证帧格式、测试向量和模拟串口。
+3. SIM-09 进行容量和长时回放，SIM-10 评审模拟证据和待测条件。实板工作另行安排。
