@@ -92,7 +92,7 @@ int main() {
         }
         for (auto row : batch.finished) {
             std::cout << index << ' ' << row.id << ' ' << row.result << ' ' << now
-                      << ' ' << row.saved << ' ' << row.attempts;
+                      << ' ' << row.saved << ' ' << row.in_service << ' ' << row.attempts;
             for (auto a : history[{index, row.id}])
                 if (a.end <= now) std::cout << ' ' << a.start << ':' << a.end << ':' << a.collision;
             std::cout << '\n';

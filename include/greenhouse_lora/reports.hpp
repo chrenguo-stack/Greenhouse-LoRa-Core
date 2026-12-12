@@ -26,8 +26,9 @@ struct ReportState {
     std::uint32_t id;
     Tick ready;
     bool saved;
-    unsigned attempts;
+    unsigned attempts; // Completed attempts only.
     std::string_view result; // Static literal.
+    bool in_service = false;
 };
 
 struct Dispatch {
@@ -63,6 +64,7 @@ private:
         Item item;
         Dispatch dispatch;
         bool changed = false;
+        bool interrupted = false;
     };
     NodeId node_;
     ReportLimits limits_;

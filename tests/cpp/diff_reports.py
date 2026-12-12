@@ -34,7 +34,8 @@ def compare(names, until, limits, retry, changes, reports, result):
         key = str(index[r.node]), str(r.message_id)
         got = actual.pop(key, None)
         attempts = [f"{a.start}:{a.end}:{int(a.collided)}" for a in row.attempts]
-        want = " ".join([row.final, str(row.tick), str(int(row.saved)), str(len(attempts)), *attempts])
+        want = " ".join([row.final, str(row.tick), str(int(row.saved)),
+                         str(int(row.in_service)), str(len(attempts)), *attempts])
         if want != got:
             raise AssertionError(("first message mismatch", params, changes, r, want, got))
     for name, peak in result.peaks.items():

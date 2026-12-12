@@ -28,7 +28,10 @@ ReportQueue::ReportQueue(NodeId node, ReportLimits limits, Retry retry)
 
 std::vector<ReportState> ReportQueue::pending() const {
     std::vector<ReportState> rows;
-    if (flight_) rows.push_back(flight_->item.state);
+    if (flight_) {
+        rows.push_back(flight_->item.state);
+        rows.back().in_service = true;
+    }
     for (const auto& item : waiting_) rows.push_back(item.state);
     return rows;
 }
@@ -65,11 +68,13 @@ ReportBatch ReportQueue::process(Tick now, const Notice& path, const std::vector
     };
     if (flight_ && now == flight_->dispatch.end) {
         auto item = flight_->item;
+        ++item.state.attempts;
         if (delivered && !flight_->changed) {
             finish(item.state, "delivered");
         } else if (item.state.attempts > retry_.max_retries) {
             finish(item.state, "radio_failed");
         } else {
+            item.state.saved |= flight_->interrupted;
             const auto delay = retry_.backoff(node_, item.state.id, item.state.attempts);
             if (checked_add(now, delay, item.eligible) != Status::ok)
                 return {Status::overflow, {}, {}};
@@ -85,7 +90,7 @@ ReportBatch ReportQueue::process(Tick now, const Notice& path, const std::vector
         const auto& original = flight_->dispatch.path;
         if (!path.gateway || path.boot != original.boot || path.version != original.version ||
             path.gateway->value != original.gateway->value) flight_->changed = true;
-        if (!path.gateway) flight_->item.state.saved = true;
+        if (!path.gateway) flight_->interrupted = true;
     }
     for (auto it = waiting_.begin(); it != waiting_.end();) {
         if (now >= it->deadline) {
@@ -127,7 +132,6 @@ ReportBatch ReportQueue::process(Tick now, const Notice& path, const std::vector
     if (next->eligible > now) return batch;
     Tick end;
     if (checked_add(now, next->duration, end) != Status::ok) return {Status::overflow, {}, {}};
-    ++next->state.attempts;
     batch.started = Dispatch{next->state.id, end, path};
     flight_ = Flight{*next, *batch.started};
     waiting_.erase(next);

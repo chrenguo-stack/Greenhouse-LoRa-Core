@@ -47,4 +47,11 @@ if(BUILD_TESTING)
     endforeach()
     add_test(NAME operations.replay COMMAND Python3::Interpreter
              "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/replay.py" $<TARGET_FILE:operation_tests>)
+
+    add_executable(diff_reports tests/cpp/diff_reports.cpp)
+    target_link_libraries(diff_reports PRIVATE greenhouse_lora)
+    foreach(suite IN ITEMS interruption matrix)
+        add_test(NAME differential.${suite} COMMAND Python3::Interpreter
+                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/diff_reports.py" $<TARGET_FILE:diff_reports> ${suite})
+    endforeach()
 endif()
