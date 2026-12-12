@@ -2,7 +2,11 @@
 
 2026-12-12 · 公开版 · SIM-01～SIM-14 及 CORE-01～05 已完成主机分支开发。合入状态须实时核对。
 
-## CORE-05 分支进度
+## DESIGN-01 专项评审进度
+
+design/protocol-01-review 从 #19 的 e56bf7e 建立。先读[协议与工程评审](DESIGN_01.md)，复核 [DESIGN-01 PR](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pulls?q=is%3Apr+head%3Adesign%2Fprotocol-01-review) 的 head、CI 与依赖。本阶段只新增合同和主机检查，保留 v1 与现有实现。已复现多事务逐个试匹配会提前消耗共享窗口的风险，当前须按键唯一分发或按节点串行。下一步建议在独立分支验证回执分发与认证边界，尚未批准正式线上格式、实板、固件、合并或发布。下文为历史记录。
+
+## CORE-05 分支进度（历史记录）
 
 feature/core-05-differential 从 #18 的 d9824e2 建立。先读[综合复审](CORE_05.md)和[执行计划](CORE_PLAN.md)，核对 [CORE-05 PR](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pulls?q=is%3Apr+head%3Afeature%2Fcore-05-differential)、当前 main、前序 PR、head 和 CI。按 [README](../README.md) 复现。Python 参考 f935972，队列统计修正 45dabe8，完整差异测试 57ff0ca。新调用方注意区分已完成尝试和仍在服记录。
 

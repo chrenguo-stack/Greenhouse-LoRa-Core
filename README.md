@@ -17,6 +17,10 @@
 
 继续开发请阅读 [CORE 交接](docs/N3L_CORE_01_HANDOFF.md) 和 [CORE-01～05 执行计划](docs/CORE_PLAN.md)。[早期交接](docs/N3L_HANDOFF.md)保留模拟阶段的验收依据。
 
+## DESIGN-01 协议与工程设计专项评审
+
+[设计合同、反例与验证路线](docs/DESIGN_01.md)记录回执分发、认证、时钟、恢复、采样与混合负载的边界。多个控制事务共用回执窗口时，须先按命令键唯一分发，禁止逐个事务试匹配。主机测试使用合成数据，候选封装仍待验证。构建后用 `ctest --test-dir build -R '^design[.]' -V` 重放专项检查。
+
 ## CORE-05 跨语言差异测试与综合复审
 
 [复审报告](docs/CORE_05.md)记录帧、选路、事务与九组 48 小时虚拟上报的对照结果。ReportState 的 attempts 统计已完成尝试，in_service 标识仍在服的样本，saved 只在实际暂存时设置。按下方命令构建后，运行 `ctest --test-dir build -R differential -V --no-tests=error` 可单独重放本阶段。硬件验证仍待另行评审。
