@@ -13,7 +13,7 @@
 
 ## 起点
 
-请先看[SIM-01～SIM-12 执行计划](docs/SIMULATION_PLAN.md)，核对依赖、验收用例和各阶段 PR。
+请先看[SIM-01～SIM-13 执行计划](docs/SIMULATION_PLAN.md)，核对依赖、验收用例和各阶段 PR。
 
 继续 N3-L 开发请阅读[新对话交接文档](docs/N3L_HANDOFF.md)，其中包含当前进度、下一项任务及验收用例。
 
@@ -58,6 +58,10 @@
 ## SIM-12 命令重启恢复
 
 运行 `python3 -m simulator.recovery_demo` 重放[五个中断位置和确认丢失](docs/SIM_12.md)。主机文件记录未决与完成状态，未决命令不会自动重做。
+
+## SIM-13 多网关状态与旧路径失效
+
+运行 `python3 -m simulator.authority_demo` 重放[分歧、回切及重启](docs/SIM_13.md)。由节点核对当前网关、启动号和路径版本。
 
 ## 运行选择模型
 
