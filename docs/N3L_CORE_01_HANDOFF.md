@@ -2,7 +2,11 @@
 
 2026-12-12 · 公开版 · SIM-01～SIM-14 已完成分支开发与验证，下一阶段为 CORE-01。
 
-## CORE-03 分支进度
+## CORE-04 分支进度
+
+feature/core-04-transactions 从 #17 的 992ced9 建立。[CORE-04](CORE_04.md) 加入单节点有界采样、控制事务、多记录内存账本及中断重放。按 [README](../README.md) 复现。核对 [CORE-04 PR](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pulls?q=is%3Apr+head%3Afeature%2Fcore-04-transactions) 的实际 head、CI 与依赖，再为 CORE-05 单独建分支和 PR。下一项按 [执行计划](CORE_PLAN.md) 扩大跨语言逐帧、逐消息、逐回执及峰值对照，复审硬件前置条件。真实掉电、身份认证与现场容量仍未验证。继续限定公开主机开发。
+
+## CORE-03 分支进度（历史记录）
 
 feature/core-03-routing 从 #16 的 d191ff7 建立。[CORE-03](CORE_03.md) 实现单节点选路、故障接替、网关视图、重启和路径准入。按 [README](../README.md) 配置主机依赖并复现。核对 [CORE-03 PR](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pulls?q=is%3Apr+head%3Afeature%2Fcore-03-routing) 的 head、CI 及前序依赖。下一阶段另建 CORE-04 分支及 PR，按 [计划](CORE_PLAN.md) 验证有界调度、断连补发、命令事务和模拟存储。沿用先验路径再更新窗口的顺序。启动号和来源仍需调用者保证可信，未进入硬件开发。
 

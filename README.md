@@ -17,6 +17,10 @@
 
 继续开发请阅读 [CORE 交接](docs/N3L_CORE_01_HANDOFF.md) 和 [CORE-01～05 执行计划](docs/CORE_PLAN.md)。[早期交接](docs/N3L_HANDOFF.md)保留模拟阶段的验收依据。
 
+## CORE-04 有界采样与控制事务
+
+[调度、恢复合同与回归结果](docs/CORE_04.md)说明两类业务的边界。周期采样使用 [ReportQueue](include/greenhouse_lora/reports.hpp)。控制命令使用 [Transaction、Executor 和 MemoryJournal](include/greenhouse_lora/transactions.hpp)，通过当前路径及会话窗口核验，未决命令不自动重做。只模拟保留内存的执行端重启。
+
 ## CORE-03 节点选路及路径准入
 
 [选路合同与复现方法](docs/CORE_03.md)覆盖健康保持、故障接替、重启与旧路径拒绝。[Router](include/greenhouse_lora/routing.hpp) 使用可信的合成探测及来源，按节点维护版本。主机端依赖 OpenSSL 开发包（Ubuntu 的 libssl-dev），仅使用 libcrypto 计算排序摘要。

@@ -56,6 +56,7 @@ public:
     Router(NodeId node, BootId boot, Tick started, RoutingConfig config = {});
     [[nodiscard]] Status restart(BootId boot, Tick started);
     [[nodiscard]] RouteBatch advance(Tick now, BootId boot, std::vector<Probe> probes = {});
+    std::optional<Tick> now() const noexcept { return now_; }
     // Only the final notice is authoritative. Copy it to retain a historical grant.
     const Notice& state() const noexcept { return state_; }
     [[nodiscard]] Admission admit(const GatewayId& source, const Notice& seen) const;

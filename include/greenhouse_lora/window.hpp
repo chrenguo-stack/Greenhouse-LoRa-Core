@@ -10,6 +10,7 @@ enum class Path { rejected, current };
 class ReceiveWindow {
 public:
     ReceiveWindow(NodeId node, Kind direction);
+    Kind direction() const noexcept { return direction_; }
     const NodeId& node() const noexcept { return node_; }
     [[nodiscard]] Result register_session(Session session);
     [[nodiscard]] Result receive(std::string_view raw, Path path, Frame& out);
