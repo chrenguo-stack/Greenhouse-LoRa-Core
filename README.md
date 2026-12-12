@@ -43,6 +43,10 @@
 
 运行 `python3 -m simulator.uart_demo` 重放分段、噪声、坏帧和队列超时。参见[接口与实验说明](docs/SIM_08.md)及[十步轨迹](docs/SIM_08_trace.csv)。
 
+## SIM-09 容量与长时稳定性
+
+运行 `python3 -m simulator.capacity_demo --output /tmp/sim09-review` 重放 30 组 24 小时虚拟实验。参见[逐节点指标、最差轨迹与 7 天和 30 天扩展结果](docs/SIM_09.md)。
+
 ## 运行选择模型
 
 在仓库根目录使用 Python 3.10 或更高版本，无需安装其他依赖。
