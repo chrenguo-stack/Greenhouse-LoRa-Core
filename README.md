@@ -39,6 +39,10 @@
 
 运行 `python3 -m simulator.frame_demo` 重放跨网关转发、命令重试和启动会话变更。参见[字节格式与接收规则](docs/SIM_07.md)及[固定测试向量](tests/vectors/sim07.json)。
 
+## SIM-08 模拟 UART 与 AUX 忙状态
+
+运行 `python3 -m simulator.uart_demo` 重放分段、噪声、坏帧和队列超时。参见[接口与实验说明](docs/SIM_08.md)及[十步轨迹](docs/SIM_08_trace.csv)。
+
 ## 运行选择模型
 
 在仓库根目录使用 Python 3.10 或更高版本，无需安装其他依赖。

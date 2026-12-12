@@ -1,6 +1,6 @@
 # N3-L 新对话交接 · 公开链路模拟
 
-更新于 2026-12-12。范围为 [Greenhouse-LoRa-Core](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core) 中可独立复现的主机实验。本分支已完成[帧格式与去重模拟](SIM_07.md)。先核对各 PR 是否已合入 main，再运行全套测试和重放示例。下一阶段只用合成数据和公开参数，暂不开发固件或接入设备。
+更新于 2026-12-12。范围为 [Greenhouse-LoRa-Core](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core) 中可独立复现的主机实验。本分支已完成[串口与忙状态模拟](SIM_08.md)。先核对各 PR 是否已合入 main，再运行全套测试和重放示例。下一阶段只用合成数据和公开参数，暂不开发固件或接入设备。
 
 ## 已有成果与边界
 
@@ -49,5 +49,5 @@ python3 -m unittest discover -s tests -v
 按 [SIM-01～SIM-10 执行计划](SIMULATION_PLAN.md) 的进度表及验收用例继续。先核对健康模拟 [PR #1](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/1) 和共享信道 [PR #3](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/3) 的合入情况，避免重复开发。
 
 1. 核对 SIM-04 和 SIM-05 的合入状态。用 python3 -m simulator.energy_demo 复现 24 组结果。时间和功率仅为合成输入。
-2. 核对 feature/sim-06-transactions 的合入状态。用 python3 -m simulator.transaction_demo 复现事务统计。核对 feature/sim-07-frames 后运行 python3 -m simulator.frame_demo。为 SIM-08 单独开分支和 PR，以 tests/vectors/sim07.json 为输入，先写分段、粘连、噪声、超时和持续忙测试。仅使用内存事件。
-3. SIM-09 进行容量和长时回放，SIM-10 评审模拟证据和待测条件。实板工作另行安排。
+2. 核对 feature/sim-06-transactions 的合入状态。用 python3 -m simulator.transaction_demo 复现事务统计。核对 feature/sim-07-frames 后运行 python3 -m simulator.frame_demo。核对 feature/sim-08-uart 后运行 python3 -m simulator.uart_demo，对照 [SIM-08 轨迹](SIM_08_trace.csv)。仅使用内存事件。
+3. 为 SIM-09 单独开分支和 PR，按执行计划进行 5 种拓扑、至少 3 个固定种子的 24 小时虚拟回放，保留最差轨迹。SIM-10 评审模拟证据和待测条件。实板工作另行安排。
