@@ -1,0 +1,13 @@
+case,samples,confirmed,unknown,not_sent,expired,timed_out_transactions,timeout_rounds,executions,unknown_executed,repeated,p50,p95,p99
+normal,100,100,0,0,0,0,0,100,0,0,11,18,19
+fault_total,505,500,3,1,1,402,404,501,1,0,31,38,40
+request_loss,100,100,0,0,0,100,100,100,0,0,32,39,40
+ack_loss,100,100,0,0,0,100,100,100,0,0,32,39,40
+duplicates,100,100,0,0,0,0,0,100,0,0,11,18,19
+handoff,100,100,0,0,0,100,100,100,0,0,32,39,40
+sleep,100,100,0,0,0,100,100,100,0,0,32,39,40
+all_requests_lost,1,0,1,0,0,1,2,0,0,0,,,
+all_acks_lost,1,0,1,0,0,1,2,1,1,0,,,
+expired_in_flight,1,0,1,0,0,0,0,0,0,0,,,
+no_path,1,0,0,1,0,0,0,0,0,0,,,
+expired_before_send,1,0,0,0,1,0,0,0,0,0,,,
