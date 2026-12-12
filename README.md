@@ -17,13 +17,17 @@
 
 继续开发请阅读 [CORE 交接](docs/N3L_CORE_01_HANDOFF.md) 和 [CORE-01～05 执行计划](docs/CORE_PLAN.md)。[早期交接](docs/N3L_HANDOFF.md)保留模拟阶段的验收依据。
 
+## CORE-03 节点选路及路径准入
+
+[选路合同与复现方法](docs/CORE_03.md)覆盖健康保持、故障接替、重启与旧路径拒绝。[Router](include/greenhouse_lora/routing.hpp) 使用可信的合成探测及来源，按节点维护版本。主机端依赖 OpenSSL 开发包（Ubuntu 的 libssl-dev），仅使用 libcrypto 计算排序摘要。
+
 ## CORE-02 主机帧与接收窗口
 
 [接口与回归说明](docs/CORE_02.md)覆盖 v1 编解码、流恢复、会话登记和 64 个序号位置的去重。运行下方 CTest 时，Python 3.10+ 标准库读取原始 [SIM-07 向量](tests/vectors/sim07.json)。关闭测试后库可单独构建，无 Python 运行时依赖。
 
 ## CORE-01 主机库
 
-需要 CMake 3.20+ 和支持 C++17 的编译器。无需板级 SDK。静态库 greenhouse_lora 提供[公共类型、时间与执行记录接口](docs/CORE_01.md)。下列命令在仓库根目录执行。
+需要 CMake 3.20+、支持 C++17 的编译器和 OpenSSL 开发包。测试另需 Python 3.10+。无需板级 SDK。静态库 greenhouse_lora 提供[公共类型、时间与执行记录接口](docs/CORE_01.md)。下列命令在仓库根目录执行。
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_STANDARD=17
