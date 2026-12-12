@@ -13,7 +13,7 @@
 
 ## 起点
 
-请先看[SIM-01～SIM-11 执行计划](docs/SIMULATION_PLAN.md)，核对依赖、验收用例和各阶段 PR。
+请先看[SIM-01～SIM-12 执行计划](docs/SIMULATION_PLAN.md)，核对依赖、验收用例和各阶段 PR。
 
 继续 N3-L 开发请阅读[新对话交接文档](docs/N3L_HANDOFF.md)，其中包含当前进度、下一项任务及验收用例。
 
@@ -54,6 +54,10 @@
 ## SIM-11 有界无线队列与断连暂存
 
 运行 `python3 -m simulator.buffering_demo` 复现[过载、跨午夜断连和错峰补发对照](docs/SIM_11.md)。原信道保留为基线。
+
+## SIM-12 命令重启恢复
+
+运行 `python3 -m simulator.recovery_demo` 重放[五个中断位置和确认丢失](docs/SIM_12.md)。主机文件记录未决与完成状态，未决命令不会自动重做。
 
 ## 运行选择模型
 

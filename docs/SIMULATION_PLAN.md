@@ -18,7 +18,8 @@
 | SIM-08 模拟串口 | 07 | 虚拟字节流、忙状态与故障注入 | [PR #8](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/8) 待合并，[123 项测试](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48966379478) |
 | SIM-09 容量与稳定性 | 01～08 | 多节点长时回放、指标表、失败样例 | [PR #9](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/9) 待合并，[135 项测试](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48967795519) |
 | SIM-10 准入评审 | 09 | 证据索引、风险与待测清单 | [PR #10](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/10) 待合并，[139 项测试](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48970040700) |
-| SIM-11 有界队列 | 03、04、08～10 | 过载保护、暂存与错峰补发 | [已实现，待合入](SIM_11.md) |
+| SIM-11 有界队列 | 03、04、08～10 | 过载保护、暂存与错峰补发 | [PR #11](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/11) 待合并，[154 项测试](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48985768120) |
+| SIM-12 重启幂等 | 06、07、10 | 执行记录、故障注入和原编号查询 | [已实现，待合入](SIM_12.md) |
 
 按编号推进。SIM-03 的接收端持续监听，链路碰撞本身不产生 SIM-02 探测超时。SIM-04 再组合两者，显式区分未监听、碰撞、未探测和已安排探测超时。用[公开 PR 列表](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pulls?q=is%3Apr)核对实时进度，测试通过与合入分开记录。
 
@@ -35,6 +36,8 @@
 - SIM-10 分支 feature/sim-10-review 基于 145990c。已[核对前九个阶段并重放四组边界用例](SIM_10.md)。无线积压无上限，建议先在独立分支验证有界排队与断连暂存，再复审台架准入。
 
 - SIM-11 分支 feature/sim-11-buffering 基于 9a1e61a。已完成[过载和跨午夜断连对照](SIM_11.md)，保留原始信道。后续建议依次验证重启幂等、多网关状态一致性及综合回归。
+
+- SIM-12 分支 feature/sim-12-recovery 基于 8f942b1。完成[六组重放和五个进程中断点验证](SIM_12.md)，未决状态停止自动重做。下一项建议验证多网关状态一致性。
 
 ## 逐阶段验收
 
@@ -81,6 +84,10 @@
 ### SIM-11 · 有界无线队列与断连恢复
 
 按 [SIM-11 实验合同](SIM_11.md)验证在服计入上限，逐编号核对替换、拒绝、过期、无线失败、送达及期末存量。对照持续过载、恢复再断连和跨午夜补发。验证其他节点可独立推进，保留 SIM-10 原始反例。
+
+### SIM-12 · 重启恢复与幂等
+
+按 [SIM-12 合同](SIM_12.md)在准备、动作、完成提交前后注入中断。丢确认后跨网关重试须返回已保存的原回执，未决不能伪造成功或再次执行。核对容量、过期、冲突和重启后编号复用。
 
 ## 每个阶段如何交付
 
