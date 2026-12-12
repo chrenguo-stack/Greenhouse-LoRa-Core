@@ -6,11 +6,11 @@
 
 ## 进度与依赖
 
-| 阶段 | 依赖 | 交付物 | 立项时的进度 |
+| 阶段 | 依赖 | 交付物 | 本次交接进度 |
 | --- | --- | --- | --- |
 | SIM-01 稳定选择 | 无 | 纯函数、候选快照和测试 | 已合入，[6 项测试](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48945487770) |
 | SIM-02 健康与接替 | 01 | 逐节点虚拟时钟、探测轨迹 | [PR #1](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/1) 待合并，[19 项累计测试](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48958549110) |
-| SIM-03 并发上报 | 独立的固定接收端 | 共享信道、碰撞、有限重试和对照实验 | [本轮开发](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pulls?q=is%3Apr+SIM-03+in%3Atitle) |
+| SIM-03 并发上报 | 独立的固定接收端 | 共享信道、碰撞、有限重试和对照实验 | [PR #3](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/3) 待合并，[20 项分支测试](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48960743513) |
 | SIM-04 监听策略 | 02、03 | 常听、周期监听和唤醒事件 | 待开发 |
 | SIM-05 时间与能源 | 03、04 | 分状态时长、能量积分、策略比较 | 待开发 |
 | SIM-06 双向事务 | 02、03、04 | 请求、确认、超时和幂等模型 | 待开发 |
@@ -20,6 +20,12 @@
 | SIM-10 准入评审 | 09 | 证据索引、风险与待测清单 | 待评审 |
 
 按编号推进。SIM-03 的接收端持续监听，链路碰撞本身不产生 SIM-02 探测超时。SIM-04 再组合两者，显式区分未监听、碰撞、未探测和已安排探测超时。用[公开 PR 列表](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pulls?q=is%3Apr)核对实时进度，测试通过与合入分开记录。
+
+### 2026-12-12 交接记录
+
+- SIM-02 分支 feature/n3l-link-health（46e07ee）与 SIM-03 分支 feature/sim-03-shared-channel（6f5d4f1）分别从同一 main 基线开发，两者共享 6 项原始测试。临时组合运行 33 项通过，分支测试数不能直接相加。
+- [SIM-03 实验记录](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/blob/6f5d4f17f9e00e39e7e7bf97dcbd93f59ad83eaa/docs/SIM_03.md)中，30 条合成消息在同步无重试、固定重试、分散退避和错峰无重试下分别送达 0、0、10、30 条。该对照未包含睡眠、时钟漂移或外界干扰。
+- 下一项为 SIM-04。先重放 SIM-03 四组常听基线，再逐一改变监听窗口和唤醒延迟，保持输入批次与退避种子不变。若依赖已更新，先复核差异和基线。
 
 ## 逐阶段验收
 
