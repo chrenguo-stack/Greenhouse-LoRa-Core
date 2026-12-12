@@ -25,4 +25,4 @@
 python3 -m unittest discover -s tests -v
 ```
 
-参阅 [设计与验证路线](docs/architecture.md) 和 [开发约定](AGENTS.md)。当前版本只覆盖主机端选择模型。
+参阅 [设计与验证路线](docs/architecture.md) 和 [开发约定](AGENTS.md)。可在主机上[重放网关失效与接替](docs/architecture.md#重放接替)。
