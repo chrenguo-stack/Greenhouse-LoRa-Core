@@ -35,6 +35,10 @@
 
 运行 `python3 -m simulator.transaction_demo` 对比请求、确认和故障重试。参见[事务约定、接替轨迹与验证边界](docs/SIM_06.md)及[汇总 CSV](docs/SIM_06_results.csv)。
 
+## SIM-07 帧格式与去重
+
+运行 `python3 -m simulator.frame_demo` 重放跨网关转发、命令重试和启动会话变更。参见[字节格式与接收规则](docs/SIM_07.md)及[固定测试向量](tests/vectors/sim07.json)。
+
 ## 运行选择模型
 
 在仓库根目录使用 Python 3.10 或更高版本，无需安装其他依赖。

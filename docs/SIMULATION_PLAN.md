@@ -13,8 +13,8 @@
 | SIM-03 并发上报 | 独立的固定接收端 | 共享信道、碰撞、有限重试和对照实验 | [PR #3](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/3) 待合并，[20 项分支测试](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48960743513) |
 | SIM-04 监听策略 | 02、03 | 常听、周期监听和唤醒事件 | [PR #4](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/4) 待合并，[48 项测试](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48962290965) |
 | SIM-05 时间与能源 | 03、04 | 分状态时长、能量积分、策略比较 | [PR #5](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/5) 待合并，[62 项测试](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48963099390) |
-| SIM-06 双向事务 | 02、03、04 | 请求、确认、超时和幂等模型 | [已实现，待合入](SIM_06.md) |
-| SIM-07 帧与去重 | 06 的逻辑消息 | 版本化字节格式、正反测试向量 | 待开发 |
+| SIM-06 双向事务 | 02、03、04 | 请求、确认、超时和幂等模型 | [PR #6](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/6) 待合并，[83 项测试](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48963764068) |
+| SIM-07 帧与去重 | 06 的逻辑消息 | 版本化字节格式、正反测试向量 | [已实现，待合入](SIM_07.md) |
 | SIM-08 模拟串口 | 07 | 虚拟字节流、忙状态与故障注入 | 待开发 |
 | SIM-09 容量与稳定性 | 01～08 | 多节点长时回放、指标表、失败样例 | 待开发 |
 | SIM-10 准入评审 | 09 | 证据索引、风险与待测清单 | 待评审 |
@@ -28,7 +28,8 @@
 - SIM-04 分支 feature/sim-04-listening 组合以上依赖，逐次核对四组常听基线。[24 组实验](SIM_04.md)记录消息送达、节点覆盖和接替耗时。相同监听时长下，错峰上报时固定与轮换各送达 20/30，分别覆盖 4 和 6 个节点。
 - SIM-05 分支 feature/sim-05-energy 基于 9e40447。复用 24 组轨迹，核对 152 条设备记录，分别给出[合成能耗、送达和接替结果](SIM_05.md)。实测功率与时间参数仍待取得。
 - SIM-06 分支 feature/sim-06-transactions 基于 211c806。重放 [605 条双向事务](SIM_06.md)，出现 3 个未知结果，其中 1 个实际已执行。另测 625 个方向组合。只验证单次运行期间的逻辑幂等。
-- 下一项为 SIM-07。先定义字段宽度、字节序、版本、启动会话、序号与长度边界。用 SIM-06 的请求与回执构造合法向量及拒绝用例。
+- SIM-07 分支 feature/sim-07-frames 基于 3fc58df。验证[完整帧和去重](SIM_07.md)，含 5 个合法与 16 个拒绝向量，往返 1200 条 SIM-06 消息。CRC 仅校验完整性。
+- 下一项为 SIM-08。固定 SIM-07 向量，先测拆分、粘连与噪声，再验证有界缓冲、忙状态、超时和恢复。
 
 ## 逐阶段验收
 
