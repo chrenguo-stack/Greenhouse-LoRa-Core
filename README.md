@@ -13,9 +13,72 @@
 
 ## 起点
 
-继续 N3-L 开发请阅读[新对话交接文档](docs/N3L_HANDOFF.md)，其中包含当前进度、下一项任务及验收用例。
+请先看[SIM-01～SIM-14 执行计划](docs/SIMULATION_PLAN.md)，核对依赖、验收用例和各阶段 PR。
+
+继续开发请阅读 [CORE 交接](docs/N3L_CORE_01_HANDOFF.md) 和 [CORE-01～05 执行计划](docs/CORE_PLAN.md)。[早期交接](docs/N3L_HANDOFF.md)保留模拟阶段的验收依据。
+
+## CORE-01 主机库
+
+需要 CMake 3.20+ 和支持 C++17 的编译器。无需板级 SDK。静态库 greenhouse_lora 提供[公共类型、时间与执行记录接口](docs/CORE_01.md)。下列命令在仓库根目录执行。
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_STANDARD=17
+cmake --build build --parallel 2
+ctest --test-dir build --output-on-failure --no-tests=error
+python3 -m unittest discover -s tests -v
+```
+
+只构建库时在配置命令追加 `-DBUILD_TESTING=OFF`。Python 模拟器继续作为独立行为参考。
 
 从一个节点、两个可选网关开始，比较链路稳定性与故障接替。参与开发前请先阅读仓库内的协作说明，并在变更中注明模型假设与验证范围。
+
+## SIM-03 共享信道实验
+
+运行 `python3 -m simulator.uplink_demo` 比较同步上报、固定重试、分散退避和错峰上报。参见[输入约定、轨迹和结果](docs/SIM_03.md)。
+
+## SIM-04 监听与接替
+
+运行 `python3 -m simulator.listening_demo` 对比不同唤醒策略的送达数、收到过的节点数和恢复时间。参见[监听实验和复现方法](docs/SIM_04.md)。
+
+## SIM-05 通信时间和能量
+
+运行 `python3 -m simulator.energy_demo` 重放 24 组实验。参见[计量约定、能耗和供电算例](docs/SIM_05.md)及[结果 CSV](docs/SIM_05_results.csv)。时间和功率使用合成参数。
+
+## SIM-06 双向事务
+
+运行 `python3 -m simulator.transaction_demo` 对比请求、确认和故障重试。参见[事务约定、接替轨迹与验证边界](docs/SIM_06.md)及[汇总 CSV](docs/SIM_06_results.csv)。
+
+## SIM-07 帧格式与去重
+
+运行 `python3 -m simulator.frame_demo` 重放跨网关转发、命令重试和启动会话变更。参见[字节格式与接收规则](docs/SIM_07.md)及[固定测试向量](tests/vectors/sim07.json)。
+
+## SIM-08 模拟 UART 与 AUX 忙状态
+
+运行 `python3 -m simulator.uart_demo` 重放分段、噪声、坏帧和队列超时。参见[接口与实验说明](docs/SIM_08.md)及[十步轨迹](docs/SIM_08_trace.csv)。
+
+## SIM-09 容量与长时稳定性
+
+运行 `python3 -m simulator.capacity_demo --output /tmp/sim09-review` 重放 30 组 24 小时虚拟实验。参见[逐节点指标、最差轨迹与 7 天和 30 天扩展结果](docs/SIM_09.md)。
+
+## SIM-10 准入评审
+
+[评审报告](docs/SIM_10.md)汇总九阶段证据、四组边界对照和台架停止条件。通用无线队列缺少容量上限，建议先在主机模拟中验证过载与断连恢复。
+
+## SIM-11 有界无线队列与断连暂存
+
+运行 `python3 -m simulator.buffering_demo` 复现[过载、跨午夜断连和错峰补发对照](docs/SIM_11.md)。原信道保留为基线。
+
+## SIM-12 命令重启恢复
+
+运行 `python3 -m simulator.recovery_demo` 重放[五个中断位置和确认丢失](docs/SIM_12.md)。主机文件记录未决与完成状态，未决命令不会自动重做。
+
+## SIM-13 多网关状态与旧路径失效
+
+运行 `python3 -m simulator.authority_demo` 重放[分歧、回切及重启](docs/SIM_13.md)。由节点核对当前网关、启动号和路径版本。
+
+## SIM-14 综合回归与准入复审
+
+运行 `python3 -m unittest discover -s tests -p test_integration.py -v` 检查路径、帧窗口、重启与补发的组合行为。[复审报告](docs/SIM_14.md)列出风险、C++ 接口及 CORE-01～05 规划。
 
 ## 运行选择模型
 
@@ -25,4 +88,4 @@
 python3 -m unittest discover -s tests -v
 ```
 
-参阅 [设计与验证路线](docs/architecture.md) 和 [开发约定](AGENTS.md)。当前版本只覆盖主机端选择模型。
+参阅 [设计与验证路线](docs/architecture.md) 和 [开发约定](AGENTS.md)。可在主机上[重放网关失效与接替](docs/architecture.md#重放接替)。
