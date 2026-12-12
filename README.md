@@ -15,7 +15,20 @@
 
 请先看[SIM-01～SIM-14 执行计划](docs/SIMULATION_PLAN.md)，核对依赖、验收用例和各阶段 PR。
 
-继续 N3-L 开发请阅读[新对话交接文档](docs/N3L_HANDOFF.md)，其中包含当前进度、下一项任务及验收用例。
+继续开发请阅读 [CORE 交接](docs/N3L_CORE_01_HANDOFF.md) 和 [CORE-01～05 执行计划](docs/CORE_PLAN.md)。[早期交接](docs/N3L_HANDOFF.md)保留模拟阶段的验收依据。
+
+## CORE-01 主机库
+
+需要 CMake 3.20+ 和支持 C++17 的编译器。无需板级 SDK。静态库 greenhouse_lora 提供[公共类型、时间与执行记录接口](docs/CORE_01.md)。下列命令在仓库根目录执行。
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_STANDARD=17
+cmake --build build --parallel 2
+ctest --test-dir build --output-on-failure --no-tests=error
+python3 -m unittest discover -s tests -v
+```
+
+只构建库时在配置命令追加 `-DBUILD_TESTING=OFF`。Python 模拟器继续作为独立行为参考。
 
 从一个节点、两个可选网关开始，比较链路稳定性与故障接替。参与开发前请先阅读仓库内的协作说明，并在变更中注明模型假设与验证范围。
 
