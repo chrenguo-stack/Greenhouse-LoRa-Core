@@ -27,6 +27,10 @@
 
 运行 `python3 -m simulator.listening_demo` 对比不同唤醒策略的送达数、收到过的节点数和恢复时间。参见[监听实验和复现方法](docs/SIM_04.md)。
 
+## SIM-05 通信时间和能量
+
+运行 `python3 -m simulator.energy_demo` 重放 24 组实验。参见[计量约定、能耗和供电算例](docs/SIM_05.md)及[结果 CSV](docs/SIM_05_results.csv)。时间和功率使用合成参数。
+
 ## 运行选择模型
 
 在仓库根目录使用 Python 3.10 或更高版本，无需安装其他依赖。

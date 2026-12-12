@@ -26,7 +26,7 @@ def comparisons():
             yield case, mode, radio, rows
 
 
-def handoffs():
+def handoff_networks():
     """A loses eligibility at 10. Only B's receive schedule varies."""
     route = Route("leaf", 30, {
         1: [Probe("A", 1, -50), Probe("B", 1, -70)],
@@ -41,7 +41,12 @@ def handoffs():
     ]:
         network = Network({"A": Listener(30), "B": backup}, [route])
         rows = simulate(reports, receiver=network)
-        yield mode, backup, rows, route.recoveries(rows)
+        yield mode, network.listeners, rows, route.recoveries(rows)
+
+
+def handoffs():
+    for mode, listeners, rows, outages in handoff_networks():
+        yield mode, listeners["B"], rows, outages
 
 
 def replay(stream, *, trace=False):
