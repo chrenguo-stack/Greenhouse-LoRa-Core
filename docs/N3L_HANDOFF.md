@@ -1,6 +1,6 @@
 # N3-L 新对话交接 · 公开链路模拟
 
-更新于 2026-12-12。范围为 [Greenhouse-LoRa-Core](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core) 中可独立复现的主机实验。本阶段已实现[健康评估和自动接替](architecture.md#逐节点健康评估)。先运行全套测试和重放示例，再从包含本阶段成果的最新 main 单独开分支和 PR，按文末顺序开展下一项主机实验。只用合成输入，暂不开发固件或接入设备。
+更新于 2026-12-12。范围为 [Greenhouse-LoRa-Core](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core) 中可独立复现的主机实验。本分支已完成[监听策略与接替实验](SIM_04.md)。先核对各 PR 是否已合入 main，再运行全套测试和重放示例。下一阶段只用合成数据和公开参数，暂不开发固件或接入设备。
 
 ## 已有成果与边界
 
@@ -48,6 +48,6 @@ python3 -m unittest discover -s tests -v
 
 按 [SIM-01～SIM-10 执行计划](SIMULATION_PLAN.md) 的进度表及验收用例继续。先核对健康模拟 [PR #1](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/1) 和共享信道 [PR #3](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/3) 的合入情况，避免重复开发。
 
-1. SIM-04 用常听基线对比周期监听、休眠与唤醒。SIM-05 分开计算串口、空中和等待时间，记录各状态能耗。
+1. 核对 SIM-04 分支 feature/sim-04-listening 的合入状态。用 python3 -m simulator.listening_demo 复现 24 组结果，再为 SIM-05 单独开分支和 PR。分开计算串口、空中和等待时间，记录各状态能耗。
 2. SIM-06 模拟双向请求、超时、幂等与迟到确认。SIM-07、SIM-08 验证帧格式、测试向量和模拟串口。
 3. SIM-09 进行容量和长时回放，SIM-10 评审模拟证据和待测条件。实板工作另行安排。

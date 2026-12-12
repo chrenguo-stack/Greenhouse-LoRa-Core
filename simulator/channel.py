@@ -1,10 +1,10 @@
-"""Deterministic uplink simulation for a single always-listening receiver."""
+"""Deterministic uplink simulation for a shared channel with optional receiver schedules."""
 
 from collections import defaultdict, deque
 from dataclasses import dataclass
 from hashlib import sha256
 from heapq import heappop, heappush
-from typing import Iterable
+from typing import Callable, Iterable
 
 
 def _nonnegative(*values: int) -> None:
@@ -52,6 +52,12 @@ class Attempt:
     start: int
     end: int
     collided: bool
+    gateway: str | None = None
+    miss: str | None = None
+
+    @property
+    def reason(self) -> str:
+        return "collision" if self.collided else self.miss or "delivered"
 
 
 @dataclass(frozen=True)
@@ -61,7 +67,7 @@ class Outcome:
 
     @property
     def delivered(self) -> bool:
-        return not self.attempts[-1].collided
+        return self.attempts[-1].reason == "delivered"
 
     @property
     def queued(self) -> int:
@@ -76,7 +82,12 @@ class Outcome:
 _END, _START = range(2)
 
 
-def simulate(reports: Iterable[Report], policy: Retry = Retry()) -> list[Outcome]:
+# Inspect an entire air interval at completion. Return (gateway, reception failure).
+Receiver = Callable[[Report, int, int], tuple[str | None, str | None]]
+
+
+def simulate(reports: Iterable[Report], policy: Retry = Retry(), *,
+             receiver: Receiver | None = None) -> list[Outcome]:
     """Drain each node's FIFO. Return one outcome per report in arrival order."""
     ordered = sorted(reports, key=lambda r: (r.ready, r.node, r.message_id))
     queues: dict[str, deque[Report]] = defaultdict(deque)
@@ -117,11 +128,13 @@ def simulate(reports: Iterable[Report], policy: Retry = Retry()) -> list[Outcome
             continue
 
         active.remove(node)
-        failed = node in collided
+        start = time - head.airtime
+        gateway, miss = receiver(head, start, time) if receiver is not None else (None, None)
+        attempt = Attempt(wait, start, time, node in collided, gateway, miss)
         collided.discard(node)
         attempts = history[head]
-        attempts.append(Attempt(wait, time - head.airtime, time, failed))
-        if not failed or len(attempts) > policy.max_retries:
+        attempts.append(attempt)
+        if attempt.reason == "delivered" or len(attempts) > policy.max_retries:
             queues[node].popleft()
         if queues[node]:
             schedule(node, time)

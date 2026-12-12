@@ -7,6 +7,21 @@ import sys
 from .channel import Report, Retry, simulate
 
 
+def cases():
+    """Shared batches and policies for SIM-03 and listening comparisons."""
+    def workload(offset):
+        return [Report(f"leaf-{i}", j, 40 * j + offset * i, 4, uart=1)
+                for i in range(6) for j in range(5)]
+
+    reports = workload(0)
+    return [
+        ("once", reports, Retry()),
+        ("fixed", reports, Retry(max_retries=2, delay=1)),
+        ("spread", reports, Retry(max_retries=2, delay=1, jitter=31, seed=2)),
+        ("staggered", workload(5), Retry()),
+    ]
+
+
 def replay(stream, *, trace=False):
     writer = csv.writer(stream, lineterminator="\n")
     if trace:
@@ -14,17 +29,7 @@ def replay(stream, *, trace=False):
     else:
         writer.writerow("case delivered dropped delivery_pct collisions retries mean_latency".split())
 
-    def workload(offset):
-        return [Report(f"leaf-{i}", j, 40 * j + offset * i, 4, uart=1)
-                for i in range(6) for j in range(5)]
-
-    reports = workload(0)
-    for name, batch, policy in [
-        ("once", reports, Retry()),
-        ("fixed", reports, Retry(max_retries=2, delay=1)),
-        ("spread", reports, Retry(max_retries=2, delay=1, jitter=31, seed=2)),
-        ("staggered", workload(5), Retry()),
-    ]:
+    for name, batch, policy in cases():
         rows = simulate(batch, policy)
         if trace:
             for row in rows:

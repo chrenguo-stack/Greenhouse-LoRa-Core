@@ -23,6 +23,10 @@
 
 运行 `python3 -m simulator.uplink_demo` 比较同步上报、固定重试、分散退避和错峰上报。参见[输入约定、轨迹和结果](docs/SIM_03.md)。
 
+## SIM-04 监听与接替
+
+运行 `python3 -m simulator.listening_demo` 对比不同唤醒策略的送达数、收到过的节点数和恢复时间。参见[监听实验和复现方法](docs/SIM_04.md)。
+
 ## 运行选择模型
 
 在仓库根目录使用 Python 3.10 或更高版本，无需安装其他依赖。
