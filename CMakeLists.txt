@@ -66,6 +66,8 @@ if(BUILD_TESTING)
     add_test(NAME exit.integration COMMAND exit_integration)
     add_test(NAME exit.budget COMMAND Python3::Interpreter
              "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/exit_budget.py" $<TARGET_FILE:mixed_replay>)
+    add_test(NAME mixed.forwarding COMMAND Python3::Interpreter
+             "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/exit_budget.py" $<TARGET_FILE:mixed_replay> --forwarding)
     add_test(NAME exit.audit COMMAND Python3::Interpreter
              "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/exit_audit.py")
 

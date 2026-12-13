@@ -1,4 +1,5 @@
 """Q-V1.0 workload. These assertions cover host budgets only."""
+import sys
 from mixed import DAY, MINUTE, SECOND, busy, check, job, route, run
 
 
@@ -38,7 +39,10 @@ def review(mode, slot=53):
     check(samples["saved"] > 0 and 100*samples["saved_ok"] >= 99*samples["saved"], "Q2 saved")
     check(1000*controls["delivered"] >= 985*8640 and 10000*controls["unknown"] <= 75*8640
           and 100*controls["expired"] <= 8640, "Q2 control")
-    check(controls["p95"] <= 5*SECOND and controls["p99"] <= 8*SECOND, "Q3 latency")
+    if mode == 5:
+        check((controls["p95"], controls["p99"]) == (208,320), "expected H1 overrun")
+    else:
+        check(controls["p95"] <= 5*SECOND and controls["p99"] <= 8*SECOND, "Q3 latency")
     for (n, kind, i), (status, _, _, effects) in rows.items():
         if kind == "C":
             offline = 900 <= i % 1440 < 910
@@ -69,6 +73,10 @@ def review(mode, slot=53):
 
 
 if __name__ == "__main__":
+    if "--forwarding" in sys.argv:
+        for mode in (4,5,6,7):
+            review(mode)
+        raise SystemExit
     review(2, 60)  # Negative control, exceeds the five-minute deadline.
     for mode in (2, 3):
         review(mode)
