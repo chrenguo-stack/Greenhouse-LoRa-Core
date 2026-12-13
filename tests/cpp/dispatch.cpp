@@ -46,9 +46,9 @@ struct Case {
     Decision apply(std::string_view p, GatewayId source = A) {
         return d.receive(router, source, v1::Kind::request, p);
     }
-    void start(unsigned id, unsigned timeout = 6, Retry retry = {}) {
+    Packet start(unsigned id, unsigned timeout = 6, Retry retry = {}) {
         CHECK(d.add(cmd(id), timeout, retry) == Status::ok);
-        CHECK(d.poll(CommandId{id}, router, Sequence{id}));
+        return d.poll(CommandId{id}, router, Sequence{id}).value();
     }
 };
 
@@ -96,6 +96,13 @@ void ownership() {
     CHECK(c.ack(c.packet(f)).action == "mismatch");
     CHECK(c.d.outcome(one) == Outcome::pending && c.d.remove(one));
     CHECK(c.ack(c.packet(c.reply(1, 5))).action == "unowned");
+    Case delayed;
+    delayed.step(7);
+    delayed.start(1);
+    CHECK(delayed.ack(delayed.packet(delayed.reply(1, 1))).action == "mismatch");
+    auto on_time = delayed.reply(1, 2);
+    on_time.executed_at = WireTime{7};
+    CHECK(delayed.ack(delayed.packet(on_time)).action == "confirmed");
     for (unsigned t : {10, 11, 12, 20}) {
         Case x;
         x.start(1, t == 20 ? 15 : 6);
@@ -159,11 +166,23 @@ void authentication() {
     CHECK(c.effects == 0 && c.d.outcome(two) == Outcome::pending);
     CHECK(c.apply(request).action == "execute" && c.effects == 1);
     CHECK(c.apply(request).frame == v1::Result::duplicate);
+    CHECK(c.apply(high).action == "cached" && c.effects == 1);
     CHECK(c.ack(reply).action == "confirmed");
     auto next = c.packet(c.request(3, 1000));
     c.d.revoke();
     CHECK(c.apply(next).action == "revoked" && c.effects == 1);
     CHECK(!c.d.seal(c.request(3, 1001), c.router.state()));
+    auto replacement = config();
+    CHECK(!c.d.rotate(replacement));
+    ++replacement.generation;
+    replacement.requests.session = Session{3};
+    replacement.receipts.session = Session{4};
+    CHECK(c.d.rotate(replacement));
+    CHECK(c.apply(next).action == "auth");
+    auto retry = c.request(2, 0);
+    retry.session = Session{3};
+    CHECK(c.apply(c.packet(retry)).action == "cached" && c.effects == 1);
+    CHECK(c.d.outcome(two) == Outcome::confirmed);
     auto cfg = config();
     cfg.requests.next.reset();
     Dispatcher stopped(cfg, 1, [](const Command&){});
@@ -177,19 +196,26 @@ void authentication() {
 
 void paths() {
     Case c;
-    c.start(1, 2, Retry{1, 1});
+    auto first = c.start(1, 2, Retry{1, 1});
     auto original = c.router.state();
+    // Precompute a delayed, low-sequence receipt for the next grant. A path
+    // change must not clear the history established by a valid higher frame.
+    auto future = original;
+    future.gateway = B;
+    future.version = PathVersion{2};
+    auto delayed = c.d.seal(c.reply(9, 0), future).value();
+    CHECK(c.ack(c.packet(c.reply(9, 100))).action == "unowned");
     c.step(6, {{A, 2, {}}});
-    CHECK(c.apply(c.packet(c.request(1, 1))).action == "execute");
+    CHECK(c.apply(first.bytes).action == "execute");
     c.step(7, {{A, 3, {}}});
     auto via_b = c.router.state();
     CHECK(via_b.gateway.value().value == "B");
     c.step(8);
     auto retry = c.d.poll(one, c.router, Sequence{2}).value();
-    CHECK(retry.attempt == Attempt{2} && retry.command.expires == WireTime{20});
-    CHECK(c.apply(c.packet(retry), B).action == "cached" && c.effects == 1);
-    CHECK(c.ack(c.packet(c.reply(1, 1)), B).action == "mismatch");
-    auto current = c.reply(1, 2);
+    CHECK(c.apply(retry.bytes, B).action == "cached" && c.effects == 1);
+    CHECK(c.ack(delayed.bytes, B).frame == v1::Result::too_old);
+    CHECK(c.ack(c.packet(c.reply(1, 101)), B).action == "mismatch");
+    auto current = c.reply(1, 102);
     current.attempt = Attempt{2};
     auto low = c.packet(current);
     current.sequence = Sequence{1000};

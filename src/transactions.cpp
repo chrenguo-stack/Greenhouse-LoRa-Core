@@ -158,6 +158,10 @@ bool Transaction::ack(const Router& router, v1::ReceiveWindow& window,
         !router.now() || !active(*router.now())) return false;
     v1::Frame f;
     if (router.receive(window, source, seen, raw, f) != v1::Result::ok) return false;
+    return confirm(router, source, f);
+}
+
+bool Transaction::confirm(const Router& router, const GatewayId& source, const v1::Frame& f) {
     if (!sent_path_ || !deadline_ || *router.now() > *deadline_ ||
         router.admit(source, *sent_path_) != Admission::allow ||
         f.attempt != Attempt{round_} || !same(command_, f.command) ||

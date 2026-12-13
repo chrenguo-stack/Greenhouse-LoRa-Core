@@ -6,6 +6,7 @@
 #include <map>
 
 namespace greenhouse_lora {
+namespace experiment { class Dispatcher; }
 enum class Cut {
     none, before_prepare_commit, before_effect, after_effect,
     before_result_commit, after_result_commit
@@ -63,6 +64,8 @@ public:
     Outcome outcome() const noexcept { return outcome_; }
     std::optional<WireTime> executed() const noexcept { return executed_; }
 private:
+    friend class experiment::Dispatcher;
+    bool confirm(const Router& router, const GatewayId& source, const v1::Frame& f);
     Command command_;
     std::uint32_t timeout_;
     Retry retry_;
