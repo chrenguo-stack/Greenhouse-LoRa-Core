@@ -29,3 +29,59 @@
 - 子密钥 HMAC-SHA256(root, C || K)，nonce 为零 4、会话 4、帧序号 4。AAD 为 C、节点和接收方两份能力前六字节、完整明文头。先限长和验格式，再认证及核对当前 Router 和独立可信上一跳。任何拒绝都不交付样本，拒绝有分类和计数。发送只用严格递增帧序号，耗尽停发。原包副本复用密文，重新封装使用新序号。
 - 节点与原批号确定逻辑身份。收发两端各保留 64 个批号跨度，另有 64 个接收帧序号跨度。换网关不清历史。窗口内同批同文只交付一次，同号异文冲突，过旧拒绝。可信管理面预置重启后可用的批号下界与新会话，无法证明连续性则停用。调用方负责预留与保存，禁止新会话复用历史批号。
 - 受控回退先暂停业务，只允许原实例保留全部窗口、帧序号、批号下界和协商信息后，由可信管理面复核同一份对端能力再恢复。状态不全或只能读 v1 时保持隔离。不得清除控制账本、未决和最低版本。此试验不验证设备升级。
+
+## 实测长度与兼容矩阵
+
+N、G 分别为节点和网关的 UTF-8 字节数。每个能力消息固定 38 字节，两端共 76 字节，独立交换。表中单包已包括 16 字节认证标签，不含额外链路证明、串口或射频开销。
+
+| 项数 k | N+G=2 | N+G=4 | N+G=5 | 128 字节内允许的 N+G 上限 |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 90 | 92 | 93 | 40 |
+| 2 | 99 | 101 | 102 | 31 |
+| 3 | 108 | 110 | 111 | 22 |
+| 4 | 117 | 119 | 120 | 13 |
+| 5 | 126 | 128 | 129，拒绝 | 4 |
+| 6 | 135，拒绝 | 137，拒绝 | 138，拒绝 | 无 |
+
+与 DESIGN-01 算例的首差异在公共头。这里显式传输控制方、变长名称和长度，采用 32 位会话与序号，批头另有字典和时标。短名可容纳五项，较长名称可能一项都放不下。开销检查采用两端较小预算。D2 仍可能达到 150 字节，GL v1 最大 128 字节且只含 CRC，均不承载本采样格式。
+
+| 输入与状态 | 判定 |
+| --- | --- |
+| 两端能力均覆盖候选 2，字典与必选位匹配 | 核对双方认证消息，固定使用 2。GCM 绑定协商内容，另一份合法能力组合也不能打开原包 |
+| 仅 v1、仅未来版本、错字典、角色反射、签名损坏 | 未协商端拒绝。GL 和 D2 分别保留原入口，NS 不交给控制执行器 |
+| 重放、同批重发、同号异文 | 分别返回 replay、duplicate、conflict。新序号重发可弥补首次丢失。接收窗口保留最高号及之前 63 个位置 |
+| 暂停、缺预留依据、重启 | 暂停后显式复核原对端能力；新实例不能直接恢复。重新授权须有新会话、可用序号与批号下界。回退到未认证格式时保持停用 |
+
+## 复核记录
+
+[先验合同和测试 30c137c](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/30c137c) 在原库编译时缺少 samples.hpp。[实现 e876558](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/e87655848b313c509c7513f012f8adb9971e4b48) 提供[端点](../include/greenhouse_lora/samples.hpp)、[编解码和准入](../src/samples.cpp)与 D2 共用的[密码库封装](../src/aead.cpp)。[测试](../tests/cpp/samples.cpp)按功能断言开发自检，独立评审状态见 [PR #25](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/25)。Q1～Q5 待签认，无现场分位目标。
+
+[18 条固定向量](../tests/vectors/design04.txt) 用 Python struct、hmac 和独立的 cryptography 43.0.0 AESGCM 生成，运行测试仅读取十六进制，无额外 Python 依赖。SHA-256 为 7ac0f67edb595f08a153f5ace0c18b2966eac62dd6b7263e8bc58c719d327641。域 3、控制方 4、代次 5、节点 n 经 A、启动和路径均为 1、会话 7、全零合成根密钥。valid 使用序号 9、批号 42、时刻 1234、温度 -1.25 ℃、湿度缺测。两端能力为最低与最高版本 2、字典和特性均 1、预算 128。负向量包括经过真实认证的非法业务内容。
+
+| 组 | 输入与实测 |
+| --- | --- |
+| samples.vectors | 逐字节核对双向能力和正向采样包。10 个认证有效的错误批次、99 个截短、792 个单比特修改均被拒绝，随后正确包可达。相同批号更改时刻拒绝 |
+| samples.dictionary | 零、缺测、无效、未同步、负值、32 位补码两端与 64 位时刻上限往返。拒绝未知指标、错单位/指数/质量、越界、空批、重复和乱序指标 |
+| samples.limits | N+G 从 2 到 64，1～6 项共 378 组，105 组通过、273 组按预算拒绝。另验多字节名称 128/129 字节及协商上限 98 字节 |
+| samples.compatibility | 两端角色、错域、旧版、未来版、错能力、报文篡改、路径错误、暂停恢复和控制隔离。合法 D2 请求执行一次，采样导致的动作 0 |
+| samples.replay | 第 5～7 步 A 切 B，丢失后重发仍保留原字段。65 包反序边界、撤换会话、批号下界及计数耗尽符合预期 |
+
+全量 CTest 34/34、Python 177/177。ASan/UBSan 13/13，涵盖采样、恢复和 D2 分发。首次仅构建部分目标时旧 design.interfaces 未运行，补建全部目标后通过。原 SIM-07 固定向量、Python 参考、工作流均未改。Linux x86-64、G++ 14.2、CMake 4.5.1、OpenSSL 3.5.7、Python 3.12.14。
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_STANDARD=17
+cmake --build build --parallel 2
+ctest --test-dir build -R '^samples[.]' -V --no-tests=error
+ctest --test-dir build --output-on-failure --no-tests=error
+python3 -m unittest discover -s tests -v
+cmake -S . -B build-san -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_STANDARD=17 \
+  -DCMAKE_CXX_FLAGS='-Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie' \
+  -DCMAKE_EXE_LINKER_FLAGS=-no-pie
+cmake --build build-san --target sample_tests recovery_tests dispatch_tests --parallel 2
+ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 \
+  ctest --test-dir build-san -R '^(samples[.]|recovery[.]|design[.](ownership|authentication|paths)$)' --output-on-failure --no-tests=error
+```
+
+## 保留边界
+
+真实指标、量程、校时、包长、上一跳证明、授权撤销和设备迁移仍待验证。批号下界和发送序号由可信管理面给出，原型不持久化采样队列与窗口。进程重建后不能凭空恢复历史，无法证明连续性时须隔离。跨进程补发、设备回退和长期存储需产品集成复验。没有更改总体基线或批准实板工作。
