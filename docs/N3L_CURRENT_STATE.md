@@ -4,6 +4,10 @@
 
 **M4 / DESIGN-06 已评审，出口暂缓。** [评审证据](DESIGN_06.md) · [首版目标](N3L_Q_V1.md) · [复审交接](N3L_DESIGN_06_HANDOFF.md)。未合入 main，未进入 M5、固件、台架、现场或发布。
 
+## 2026-12-13 · DESIGN-02 整改
+
+fix/design-02-gateway-proof 承接 #27 的 04c9d62。[R02 主机证据](DESIGN_02_GATEWAY.md)。来源证明通过，旧授权失效。新增 16 字节的开销转 DESIGN-05 复核。R03～R06 与 R08 仍按原出口处理，M4 5/6、总体 38.3%、25～40 个子阶段及 8～19 周情景估算不变。
+
 ## 2026-12-13 · DESIGN-06 增量
 
 - main 335cf08，#26 的 653ad9a 为候选基线。[PR #27](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/27) 在 review/design-06-host-exit 上独立提交，[本阶段增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/653ad9a22580d7281a65f2f8225f3ef93f440c42...review/design-06-host-exit)未改核心与工作流。b6044d5 [cpp 和 model 成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49085364222)，归档提交见[最新检查](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/27/checks)。

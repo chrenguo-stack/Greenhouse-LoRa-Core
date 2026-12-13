@@ -2,7 +2,9 @@
 
 2026-12-13 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [状态](N3L_CURRENT_STATE.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
 
-当前以 [#27](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/27) 最新双检查成功提交为复核候选。先读 [出口报告](DESIGN_06.md)、[委托确认目标](N3L_Q_V1.md)和 [A8 资料](N3L_BENCH_REVIEW.md)。下次先核对分支、祖先、工作树与 CI，保留历史交付。按原工作包独立开修复分支及 PR，先处理 DESIGN-02 的来源证明与撤销后重开反例，再核对时间、包长、恢复预算及安全资料。复跑 A1～A8 主机与资料部分，重新评定 DESIGN-06。禁止新增阶段绕过阻塞或自行开始 M5。
+[DESIGN-02 整改](DESIGN_02_GATEWAY.md)已补控制来源证明和撤销后重开。下一项在 DESIGN-05 按 84 字节核对性能。其余缺项依旧保留。
+
+初评以 [#27](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/27) 最新双检查成功提交为复核候选。先读 [出口报告](DESIGN_06.md)、[委托确认目标](N3L_Q_V1.md)和 [A8 资料](N3L_BENCH_REVIEW.md)。下次先核对分支、祖先、工作树与 CI，保留历史交付。按原工作包独立开修复分支及 PR，先处理 DESIGN-02 的来源证明与撤销后重开反例，再核对时间、包长、恢复预算及安全资料。复跑 A1～A8 主机与资料部分，重新评定 DESIGN-06。禁止新增阶段绕过阻塞或自行开始 M5。
 
 ## 历史入口 · DESIGN-05 交付时
 
