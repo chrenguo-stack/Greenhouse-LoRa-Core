@@ -8,6 +8,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from simulator.capacity import Case, DAY, MINUTE, SECOND, workload
+from simulator.energy_demo import WATTS
 from design_budgets import replay
 
 
@@ -33,7 +34,7 @@ def busy(t, end):
 
 
 def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
-        local=(), burst=2):
+        local=(), burst=2, sampled=None):
     events = sorted(events, key=lambda e: (e[0], "PBCS".index(e[1]), e[2], e[3]))
     issued = {}
     for event in events:
@@ -44,11 +45,19 @@ def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
             issued[key] = (t, life, lost)
     check(not set(local).intersection(issued) and len(set(local)) == len(local), name, "UART")
     lines = [f"{nodes} {end} {cap} {slot} {int(timed)} {burst}"]
-    lines.extend(" ".join(map(str, event)) for event in events)
-    data = subprocess.check_output([sys.argv[1]], input="\n".join(lines)+"\n", text=True)
+    origins = sampled or {}
+    for event in events:
+        t, k, n, i, _, _ = event
+        lines.append(" ".join(map(str, (*event, origins.get((n,k,i), t)))))
+    args = [sys.argv[1]] + (["measure"] if "measure" in sys.argv[3:] else [])
+    data = subprocess.check_output(args, input="\n".join(lines)+"\n", text=True)
     starts, rows, peaks = defaultdict(list), {}, Counter()
     free = occupied = 0
     stats = None
+    attempts_by_node = Counter()
+    active_route = 1
+    routes = iter((e[0],e[3]) for e in events if e[1] == "P")
+    change = next(routes, None)
     for line in data.splitlines():
         fields = line.split()
         if fields[0] == "M":
@@ -61,6 +70,13 @@ def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
         if op == "S":
             now, duration, gateway, saved, size = map(int, values)
             check(free <= now < t+life and t <= now and gateway in (1, 2), name, key, line, free)
+            while change and change[0] <= now:
+                mask = change[1]
+                if not (mask & active_route):
+                    active_route = mask & -mask
+                change = next(routes, None)
+            check(gateway == active_route, name, line, active_route)
+            attempts_by_node[int(n),kind] += 1
             check(size == (68 if kind == "C" else 128), name, line)
             want = ((size+23)//24+2)*(2 if kind == "C" else 1) if timed else (4 if kind == "C" else 6)
             check(duration == want, name, line)
@@ -95,7 +111,31 @@ def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
         rows[key] = (outcome, when, saved, effects)
     check(rows.keys() == issued.keys() and stats, name, "missing", list(issued.keys()-rows.keys())[:1])
     check(occupied <= end, name, occupied)
+    # Reconstruct occupancy independently from intervals [admission, disposition).
+    changes = []
+    for key, (status, when, _, _) in rows.items():
+        if status != "full":
+            changes.append((issued[key][0], 1, key))
+            changes.append((when, -1, key))
+    depth = Counter()
+    total = high = 0
+    for at, delta, key in sorted(changes):
+        n, kind, _ = key
+        depth[n,kind] += delta
+        total += delta
+        high = max(high, total)
+        check(0 <= depth[n,kind] <= (cap if kind == "S" else 2), name, key, at, depth)
+    check(total == 0 and high == stats[0], name, high, stats)
     print(name, "resource", stats, "busy_steps", occupied, flush=True)
+    if timed:
+        # Sensitivity model: one UART phase + radio per leg, all other steps asleep.
+        wh = []
+        for node in range(nodes):
+            s, c = attempts_by_node[node,"S"], attempts_by_node[node,"C"]
+            states = dict(uart=6*s+6*c, tx=2*s+2*c, rx=2*c, sleep=end-8*s-10*c)
+            check(min(states.values()) >= 0 and sum(states.values()) == end, name, states)
+            wh.append(sum(WATTS[k]*v for k,v in states.items()) / SECOND / 3600)
+        print(name, "node Wh", min(wh), max(wh), flush=True)
     summary = []
     for kind in "SC":
         keys = [k for k in rows if k[1] == kind]
@@ -104,7 +144,8 @@ def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
         statuses = Counter(rows[k][0] for k in keys)
         good = [k for k in keys if rows[k][0] == "delivered"]
         saved = [k for k in keys if rows[k][2]]
-        lags = [rows[k][1]-issued[k][0] for k in good]
+        lags = [rows[k][1]-origins.get(k,issued[k][0]) for k in good]
+        saved_lags = [rows[k][1]-origins.get(k,issued[k][0]) for k in good if rows[k][2]]
         restored = [rows[k][1]-recovery for k in good
                     if recovery is not None and rows[k][1] >= recovery]
         history = [rows[k][1]-recovery for k in saved if recovery is not None]
@@ -115,7 +156,8 @@ def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
             expired=statuses["expired"], failed=statuses["failed"], unknown=statuses["unknown"],
             pending=statuses["pending"], saved=len(saved), saved_ok=delivered_saved,
             live_ok=len(good)-delivered_saved, retries=sum(max(0,len(starts[k])-1) for k in keys),
-            effects=sum(rows[k][3] for k in keys), peak=peaks[kind],
+            effects=sum(rows[k][3] for k in keys), peak=peaks[kind], total_peak=stats[0],
+            saved_p95=rank(saved_lags,95), saved_p99=rank(saved_lags,99),
             p95=rank(lags, 95), p99=rank(lags, 99), worst=max(lags, default="-"),
             first=min(restored, default="-"), drain=max(history, default="-")
             if all(rows[k][0] != "pending" for k in saved) else "-",
@@ -135,6 +177,8 @@ def edges():
           all(m["first"] == "-" for m in metrics), rows)
     rows, starts, _ = run("switch", [job(0,"C",0),route(3,2),route(7,3)], 20)
     check(starts[0,"C",0] == [(0,1),(5,2)] and rows[0,"C",0] == ("delivered",9,0,1), rows, starts)
+    rows, starts, _ = run("flap", [job(0,"S",0), route(2,0), route(4,1)], 30, slot=11)
+    check(starts[0,"S",0] == [(0,1),(11,1)] and rows[0,"S",0][2], rows, starts)
     rows, starts, _ = run("lost", [job(0,"C",0,40,2),job(10,"S",1,40,3)], 45)
     check(rows[0,"C",0] == ("unknown",9,0,1) and rows[0,"S",1][0] == "failed", rows)
     rows, _, _ = run("expiry", [job(0,"C",0,4)], 10)
@@ -167,24 +211,35 @@ def matrix():
     case = Case(19, 1, 7, "stagger")
     recovery = DAY + 5*MINUTE
     events = [route(DAY-5*MINUTE,0),route(recovery,2),route(recovery+MINUTE,3)]
-    local = []
+    local, sampled = [], {}
     for day in range(2):
         batch = workload(case, day)
         for n, node in enumerate(case.names()):
             local.extend((n,"S",i) for i in batch.drops[node])
         for r in batch.reports:
             n = int(r.node[1:])
+            sampled[n,"S",r.message_id] = r.message_id*MINUTE + batch.offsets[r.node]
             events.append(job(r.ready+day*DAY,"S",r.message_id,30*MINUTE,
                               int((r.message_id+n)%97 == 0),n))
     check(len(local) == 38 and len(events)-3 == 54682, "CORE-05 input")
+    check(set(local) | sampled.keys() == {(n,"S",i) for n in range(19) for i in range(2880)},
+          "input identity")
     for i,t in enumerate(range(3*SECOND, 2*DAY, 5*MINUTE)):
         for n in range(19):
             losses = 2 if (i+n)%199 == 0 else int((i+n)%37 == 0)
             events.append(job(t,"C",i,240,losses,n))
+    reference = {}
     for slot in (0,10,11,12):
-        _, _, summary = run(f"slot{slot}",events,2*DAY,19,16,slot,True,recovery,local)
+        rows, _, summary = run(f"slot{slot}",events,2*DAY,19,16,slot,True,recovery,local,sampled=sampled)
         check(all(not r["pending"] and r["first"] != "-" for r in summary), summary)
-        check(summary[0]["saved_ok"] > 0 and summary[1]["unknown"] > 0, summary)
+        check(summary[0]["saved_ok"] == summary[0]["saved"] == 190, summary)
+        check(summary[1]["unknown"] > 0, summary)
+        dispositions = {key:row[0] for key,row in rows.items() if key[1] == "C"}
+        if not slot:
+            reference = dispositions
+        else:
+            print("control changes vs slot0",slot,[(k,reference[k],v)
+                  for k,v in dispositions.items() if reference[k] != v], flush=True)
         result.extend(summary)
     return result
 

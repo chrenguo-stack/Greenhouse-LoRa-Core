@@ -61,6 +61,14 @@ if(BUILD_TESTING)
              "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/diff_protocol.py"
              $<TARGET_FILE:frame_tests> $<TARGET_FILE:diff_transactions>)
 
+    find_package(Threads REQUIRED)
+    add_executable(mixed_replay tests/cpp/mixed.cpp)
+    target_link_libraries(mixed_replay PRIVATE greenhouse_lora Threads::Threads)
+    foreach(suite IN ITEMS edges matrix)
+        add_test(NAME mixed.${suite} COMMAND Python3::Interpreter
+                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/mixed.py" $<TARGET_FILE:mixed_replay> ${suite})
+    endforeach()
+
     add_executable(sample_tests tests/cpp/samples.cpp)
     target_link_libraries(sample_tests PRIVATE greenhouse_lora)
     foreach(suite IN ITEMS vectors dictionary limits compatibility replay)
