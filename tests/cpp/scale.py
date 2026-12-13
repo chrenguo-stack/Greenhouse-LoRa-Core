@@ -25,6 +25,8 @@ def compare(mode):
 def same_work():
     _,c,_,power = review(15,nodes=8,keep_targets=True)
     check(c["generated"] == 6912 and c["expired"] == 48, "removed nodes only")
+    check(round(power["target"][0],4) == 0.7413 and round(power["all"][0],4) == 0.8532,
+          "matched workload estimate")
     print("same workload",c["delivered"],c["unknown"],power)
 
 

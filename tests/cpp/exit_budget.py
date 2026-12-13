@@ -3,9 +3,11 @@ import sys
 from mixed import DAY, MINUTE, SECOND, busy, check, job, route, run
 
 
-def review(mode, slot=53, *, nodes=10):
+def review(mode, slot=53, *, nodes=10, keep_targets=False):
     check(nodes == 10 or (nodes == 8 and mode in (14,15)), "scale profile")
+    check(not keep_targets or (nodes == 8 and mode == 15), "same-work sensitivity")
     batches = 4320*nodes
+    requests = 6912 if keep_targets else 8640
     schedule = []
     changes, recoveries = [], []
     for day in range(3):
@@ -32,20 +34,26 @@ def review(mode, slot=53, *, nodes=10):
         if mode < 14:
             schedule.append(busy(at, at+2*SECOND))
         for index in range(2):
-            n = (minute*2+index)%nodes
+            n = (minute*2+index) % (10 if keep_targets else nodes)
+            if n >= nodes:
+                continue
             loss = 2 if (minute+n)%199 == 0 else int((minute+n)%37 == 0)
             schedule.append(job(at, "C", minute, 10*SECOND, loss, n))
 
     rows, starts, (samples, controls) = run(f"service{mode}-slot{slot}", schedule, 3*DAY, nodes, 12, slot, mode)
+    if keep_targets:
+        for n in range(nodes):
+            submitted = {i for node,k,i in rows if node == n and k == "C"}
+            check(submitted == set(range(n//2,4320,5)), "changed target sequence", n)
     print(samples, controls, flush=True)
-    check(samples["generated"] == batches and controls["generated"] == 8640, "Q1")
+    check(samples["generated"] == batches and controls["generated"] == requests, "Q1")
     delivered = [(key, when, saved) for key, (status, when, saved, _) in rows.items()
                  if key[1] == "S" and status == "delivered"]
     timely = sum(t - (i*MINUTE+(2+5*n)*SECOND) <= MINUTE for (n, _, i), t, _ in delivered)
     check(1000*len(delivered) >= 999*batches and 100*timely >= 99*batches, "Q2 samples")
     check(samples["saved"] > 0 and 100*samples["saved_ok"] >= 99*samples["saved"], "Q2 saved")
-    reliable = (1000*controls["delivered"] >= 985*8640 and 10000*controls["unknown"] <= 75*8640
-          and 100*controls["expired"] <= 8640)
+    reliable = (1000*controls["delivered"] >= 985*requests and 10000*controls["unknown"] <= 75*requests
+          and 100*controls["expired"] <= requests)
     if mode == 19:
         check(not reliable and controls["unknown"] == 274, "expected missed deadlines")
     else:
