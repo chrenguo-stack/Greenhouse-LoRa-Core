@@ -2,7 +2,13 @@
 
 2026-12-13 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
 
-**M4 / DESIGN-06 已评审，出口暂缓。** [复审证据](DESIGN_06_REVIEW.md) · [首版目标](N3L_Q_V1.md) · [复审交接](N3L_DESIGN_06_HANDOFF.md)。未合入 main，未进入 M5、固件、台架、现场或发布。
+**M4 / DESIGN-06 已评审，出口暂缓。** [复审证据](DESIGN_06_REVIEW.md) · [首版目标 Q-V1.1](N3L_Q_V1_1.md) · [复审交接](N3L_DESIGN_06_HANDOFF.md)。未合入 main，未进入 M5、固件、台架、现场或发布。
+
+## 2026-12-13 · DESIGN-05 首版规模复核
+
+- main 335cf08。design-05/eight-node-review 承接 [#34](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/34) 的 7f3d7f4（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49117460327)）。[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/7f3d7f4d54fd6075085066cd783d8c2331a04b02...design-05/eight-node-review)仅含主机测试、构建登记与文档。
+- [八节点与十节点](DESIGN_05_SCALE.md)分别核对固定全网压力和固定单机业务量。按需三次往返的接替片段由 67.95 秒缩短至 55.15 秒，单节点仍有 64.45 秒反例。[CR-01](N3L_CHANGELOG.md) 已确认两网关八节点，72 小时 34,560 批和 8,640 条控制。十节点保留压力对照。R02、R05、R06、R08 仍开放。
+- 原包复核不加分。M4 5/6、工程覆盖 38.3%、剩余 25～40 子阶段、8～19 周情景估算不变，外部等待含 CI。未进入 M5。
 
 ## 2026-12-13 · DESIGN-05 接替排队与探测成本
 
@@ -68,13 +74,13 @@ fix/design-02-gateway-proof 承接 #27 的 04c9d62。[R02 主机证据](DESIGN_0
 
 | 里程碑 | 计入项 | 贡献 | 依据与缺口 |
 | --- | ---: | ---: | --- |
-| M1 | 5/5 | 5.00 | [Q-V1.0 委托决策与工程复核](N3L_CHANGELOG.md)，仅确认目标 |
+| M1 | 5/5 | 5.00 | [Q-V1.1 负责人确认与工程复核](N3L_CHANGELOG.md)，仅确认目标 |
 | M2 | 14/14 | 10.00 | SIM-01～14 主机证据齐备 |
 | M3 | 5/5 | 15.00 | CORE-01～05 主机分支验证完成 |
 | M4 | 5/6 | 8.33 | 专项评审、分发与认证、时间与恢复、采样兼容、混合负载与资源预算已交付 |
 | M5～M8 | 0/24 个基本工作包 | 0.00 | 公开仓库没有足以判定硬件、产品、系统或现场通过的证据 |
 
-工程覆盖 = 5 × 5/5 + 10 + 15 + 10 × 5/6 ≈ **38.3%**。本轮增加 M1 一项，DESIGN-06 暂缓不计分，剩余 1 + 24～39 = **25～40 个子阶段**。本轮外部等待为 GitHub CI，未发生跨日阻塞。尚无稳定吞吐依据，8～19 周情景估算不变，外部等待另计。未改变范围、权重、退出条件、硬件边界或周期，首版参数确认见变更记录。
+工程覆盖 = 5 × 5/5 + 10 + 15 + 10 × 5/6 ≈ **38.3%**。M1 第五项已按 CR-01 复核，DESIGN-06 暂缓不计分，剩余 1 + 24～39 = **25～40 个子阶段**。本轮外部等待为 GitHub CI，未发生跨日阻塞。尚无稳定吞吐依据，8～19 周情景估算不变，外部等待另计。首版规模按 CR-01 调整，权重、硬件边界与周期不变。
 
 ## 规划时审计快照（DESIGN-02 前）
 
