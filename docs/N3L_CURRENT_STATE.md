@@ -1,0 +1,161 @@
+# N3-L 当前状态与开发基线审计
+
+2026-12-13 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
+
+**M4 / DESIGN-06 已评审，出口暂缓。** [复审证据](DESIGN_06_Q11_REVIEW.md) · [首版目标 Q-V1.1](N3L_Q_V1_1.md) · [复审交接](N3L_DESIGN_06_HANDOFF.md)。未合入 main，未进入 M5、固件、台架、现场或发布。
+
+## 2026-12-13 · DESIGN-04 可靠确认与清账
+
+- main 335cf08。design-04/verified-receipts 承接 [#41](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/41) 的 e4b902a（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49174248134)）。PR 对 main 含历史，[本阶段增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/e4b902aad7aa496a6d740b905aaff3d79a539ac0...design-04/verified-receipts)独立核查，首次集成另审 R09。
+- [R05 可靠确认](DESIGN_04_RECEIPTS.md)主机通过，与 R02 一起待 DESIGN-06 复审。建议下一项在 DESIGN-05 核对 18 字节回传、迟发及集中负载。R08 仍开放。
+- Q-V1.1 不变，M4 5/6，覆盖 38.3%，整改不重复计分。沿用剩余 25～40 子阶段、8～19 周情景估算，外部等待含 CI。未启动 M5。
+
+## 2026-12-13 · DESIGN-02 双端撤销
+
+- main 335cf08。design-02/dual-revocation 承接 [#39](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/39) 的 a51ab9b（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49126788593)）。对 main 的 PR 含前序历史，[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/a51ab9b79203ed2ec3598f3ab94e4b828b96b043...design-02/dual-revocation)单独复核。首次集成前另审 R09。
+- [R02 双端主机验证](DESIGN_02_REVOCATION.md)通过，待 DESIGN-06 复核。控制方可信停发后旧在途最多存活 10 秒，不能由此推定节点已收到撤销。建议下一项回 DESIGN-04 处理 R05。R06、R08 仍开放。
+- 不重复计分。M4 5/6，工程覆盖 38.3%，沿用剩余 25～40 子阶段、8～19 周情景估算，外部等待含 CI。Q-V1.1 不变。未启动 M5。
+
+## 2026-12-13 · DESIGN-06 无板收口复审
+
+- main 335cf08。design-06/q11-exit-review 承接 [#38](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/38) 的 6d055f2（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49124616391)）。CI 面向 main，PR 含累计历史，[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/6d055f2fa84436d0d2b7cf4f826eef502e3c9b0f...design-06/q11-exit-review)只含复审与合成记录。首次合并前另核 R09。
+- [复审](DESIGN_06_Q11_REVIEW.md)维持暂缓。R02 双端撤销、R05 可信清账、R06 迟发与功耗反例、R08 板级资料未关闭。建议先返回 DESIGN-02，验证独立账本下的撤销边界。
+- M1 5/5、M2 14/14、M3 5/5、M4 5/6，工程覆盖 38.3%。复审不重复计分。沿用剩余 25～40 子阶段、8～19 周情景估算，外部等待含 CI。未变更 CR-01。
+
+## 2026-12-13 · DESIGN-05 分次探测与实测准备
+
+- main 335cf08。design-05/probe-yield 承接 [#37](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/37) 的 02df18a（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49123669249)）。[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/02df18a30129d607aec4521281c1da09966b9dc4...design-05/probe-yield)仅含主机测试、构建登记和文档。
+- [三类节点分次调度](DESIGN_05_PROBE_YIELD.md)一次回放通过。停止扩展理论扫描，下一项建议回到 DESIGN-06 复核未关闭项与实测准备。R02、R05、R06、R08 仍开放。
+- Q-V1.1 两网关八节点，原包整改不加分。M4 5/6、工程覆盖 38.3%、剩余 25～40 子阶段、8～19 周情景估算不变，外部等待含 CI。未进入 M5。
+
+## 2026-12-13 · DESIGN-05 节点角色与采样长度
+
+- main 335cf08。design-05/control-node-load 承接 [#36](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/36) 的 e39b2e8（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49121528791)）。[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/e39b2e8bf27f3408cd5c57f40472aa4575c5f7c3...design-05/control-node-load)仅含主机测试、构建登记及文档。
+- [A7 角色对照](DESIGN_05_ROLES.md)按实际项数计费，控制节点不接传感器或接 1～2 个。短包减轻上报压力，命令集中可使单台超线。R02、R05、R06、R08 仍开放。下一项建议在 DESIGN-05 分次调度连续试验中保留角色差异。
+- Q-V1.1 两网关八节点，原包整改不加分。M4 5/6、工程覆盖 38.3%、剩余 25～40 子阶段、8～19 周情景估算不变，外部等待含 CI。未进入 M5。
+
+## 2026-12-13 · DESIGN-05 业务与探测复用
+
+- main 335cf08。design-05/evidence-reuse 承接 [#35](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/35) 的 112a3a1（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49119614628)）。[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/112a3a1424398b92d27cfaa3e0059ac85a0f3dc1...design-05/evidence-reuse)仅含公开主机测试、构建登记和文档。
+- [A7 业务回执与补探](DESIGN_05_REUSE.md)确认控制方成功记录不能替节点续期。恢复后预留空档可缓解探测过期，连续占用会阻塞临时命令。下一项建议在 DESIGN-05 连续回放中验证逐次让行与全唤醒功耗。R02、R05、R06、R08 仍开放。
+- Q-V1.1 两网关八节点，原包整改不加分。M4 5/6、工程覆盖 38.3%、剩余 25～40 子阶段、8～19 周情景估算不变，外部等待含 CI。未进入 M5。
+
+## 2026-12-13 · DESIGN-05 首版规模复核
+
+- main 335cf08。design-05/eight-node-review 承接 [#34](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/34) 的 7f3d7f4（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49117460327)）。[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/7f3d7f4d54fd6075085066cd783d8c2331a04b02...design-05/eight-node-review)仅含主机测试、构建登记与文档。
+- [八节点与十节点](DESIGN_05_SCALE.md)分别核对固定全网压力和固定单机业务量。按需三次往返的接替片段由 67.95 秒缩短至 55.15 秒，单节点仍有 64.45 秒反例。[CR-01](N3L_CHANGELOG.md) 已确认两网关八节点，72 小时 34,560 批和 8,640 条控制。十节点保留压力对照。R02、R05、R06、R08 仍开放。
+- 原包复核不加分。M4 5/6、工程覆盖 38.3%、剩余 25～40 子阶段、8～19 周情景估算不变，外部等待含 CI。未进入 M5。
+
+## 2026-12-13 · DESIGN-05 接替排队与探测成本
+
+- main 335cf08。fix/design-05-handover-cost 承接 [#33](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/33) 的 ca67733（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49116287386)）。[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/ca67733adc0ecfdaec13e799bd1b0b14e7ce2578...fix/design-05-handover-cost)仅含公开主机测试、构建登记和文档。
+- [A7 排队与探测](DESIGN_05_HANDOVER.md)保留控制优先。三次往返比四次在十节点加倍组少占 14 秒。首批让行时控制尾延迟超线，每分钟预查时能量超线。下一项建议在 DESIGN-05 复核双向证据来源和必要补探。R02、R05、R06、R08 仍开放。
+- 原包整改不加分。M4 5/6、工程覆盖 38.3%、剩余 25～40 子阶段、8～19 周情景估算不变，外部等待含 CI。未进入 M5。
+
+## 2026-12-13 · DESIGN-05 唤醒与故障发现
+
+- main 335cf08。fix/design-05-wake-detection 承接 [#32](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/32) 的 e18f59d（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49090502922)）。[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/e18f59dcea529eeb0257819ac2ed07521f0d675a...fix/design-05-wake-detection)仅含公开主机测试、构建登记和文档。
+- [A7 唤醒与接替](DESIGN_05_WAKE.md)优先验证 500 ms 周期。固定负载下加倍组控制 p95 为 4.05 秒。换故障时刻后备用首成功最慢 60.775 秒。下一项建议在 DESIGN-05 处理接替时的排队冲突和有效观测成本。R02、R05、R06、R08 仍开放。
+- 原包整改不加分。M4 5/6、工程覆盖 38.3%、剩余 25～40 子阶段、8～19 周情景估算不变，外部等待含 CI。未进入 M5。
+
+## 2026-12-13 · DESIGN-05 存储整改
+
+- main 335cf08。fix/design-05-storage-budget 承接 [#31](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/31) 的 62725f6（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49089545157)）。[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/62725f6972b74b393ee8f465fa38ea24d8651244...fix/design-05-storage-budget)仅改测试、构建登记及文档。
+- [A7 存储预算](DESIGN_05_STORAGE.md)核算 155,614 次业务提交。19200 加倍传输、50 ms 提交时控制 p95 超时，38400 候选同组通过。接收端写入、全唤醒余量和实际时序仍需复核。R02、R05、R06、R08 仍有开放部分。下一项建议在 DESIGN-05 复核唤醒与故障发现等待。
+- 原工作包整改不加分。M4 5/6、工程覆盖 38.3%、剩余 25～40 子阶段、8～19 周情景估算保持不变，外部等待含 CI。未授权 M5。
+
+## 2026-12-13 · DESIGN-04 整改
+
+- main 335cf08。fix/design-04-sample-continuity 承接 [#30](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/30) 的 1b92e2e（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49088193068)）。[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/1b92e2e3408bdb5c8a4843158edbced1f79e8f93...fix/design-04-sample-continuity)仅改主机库、测试和文档。未合入 main。
+- [A5 主机复核](DESIGN_04_CONTINUITY.md)完成批号、补发、接收去重及四档容量检查。控制账本和采样目录隔离。R05 保留适配和迁移，建议下一项回 DESIGN-05 核对 R06 存储代价。R02、R08 仍开放。原工作包整改不加分，M4 5/6、总体 38.3%，剩余 25～40 个子阶段，8～19 周情景估算不变，CI 等待另计。
+
+## 2026-12-13 · DESIGN-06 复审
+
+review/design-06-gateway-followup 承接 [#29](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/29) 的 7759d53，[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49087915114)。[A1～A8 复审](DESIGN_06_REVIEW.md)验证在途撤销未误确认。R02、R05、R06 及 R08 仍有未关闭部分，下一项为 DESIGN-04 的 R05。两项原包整改和本次复审均不新增分值，M4 5/6，工程覆盖 38.3%，剩余 25～40 个子阶段，8～19 周情景估算不变。外部等待为 CI，设备与现场排期另计。
+
+## 2026-12-13 · DESIGN-05 整改
+
+fix/design-05-forwarding-budget 承接 [#28](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/28) 的 02bb4f5（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49087588641)）。[84 字节复测](DESIGN_05_FORWARDING.md)保留 9600 加倍超时，19200 两组候选满足合成门槛。下一项复审 DESIGN-06。M4 5/6、总体 38.3%、25～40 个子阶段及 8～19 周情景估算不变。
+
+## 2026-12-13 · DESIGN-02 整改
+
+fix/design-02-gateway-proof 承接 #27 的 04c9d62。[R02 主机证据](DESIGN_02_GATEWAY.md)。来源证明通过，旧授权失效。新增 16 字节的开销转 DESIGN-05 复核。R03～R06 与 R08 仍按原出口处理，M4 5/6、总体 38.3%、25～40 个子阶段及 8～19 周情景估算不变。
+
+## 2026-12-13 · DESIGN-06 增量
+
+- main 335cf08，#26 的 653ad9a 为候选基线。[PR #27](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/27) 在 review/design-06-host-exit 上独立提交，[本阶段增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/653ad9a22580d7281a65f2f8225f3ef93f440c42...review/design-06-host-exit)未改核心与工作流。b6044d5 [cpp 和 model 成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49085364222)，归档提交见[最新检查](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/27/checks)。
+- 按项目负责人委托代定首版目标，完成 M1 第五项的目标确认。主机复测见 A1～A7。R02、R05、R06 与 R08 的设计或资料缺口阻塞退出。按原工作包修复后复审。下列旧记录按当时状态保留。
+
+## 2026-12-13 · DESIGN-05 增量
+
+- main 为 335cf08，#24、#25 开放。独立分支 feature/design-05-mixed-load 和 [PR #26](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/26) 承接 #25 的 50d97f6。[实现 6cf767b](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/6cf767bd4fbb2ceb96bfec309484f5509fa88e23) 的 [cpp 与 model](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49053020257) 成功。最终文档提交另核对[最新检查](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/26/checks)。
+- A6 主机通过，A7 本阶段预算已交付，产品达标仍受阻。9 个边界场景和 9 组矩阵通过。已修复探针中短断连后提前补发的问题。长时试验 11 步时隙组控制 39 条未知、38 条未发过期，详见[逐类结果](DESIGN_05_results.csv)。不得将合成数字用作签认门槛。
+
+## 2026-12-13 · DESIGN-04 增量
+
+- main 为 335cf08，#23、#24 开放。独立分支 feature/design-04-sample-compat 和 [PR #25](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/25) 承接 #24 的 820ec33。[实现 e876558](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/e87655848b313c509c7513f012f8adb9971e4b48) 的 [cpp 与 model](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49051598616) 成功。文档提交另核对[最新检查](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/25/checks)。
+- A5 通过主机功能验收。18 条向量和 378 组长度组合已核对。R05 保留实际链路预算、真实字典、批号连续性与设备迁移复验。R06 混合负载为下一工作包，Q1～Q5 待签认。
+
+## 2026-12-13 · DESIGN-03 增量
+
+- main 仍为 335cf08，#20～23 均开放。新增 feature/design-03-time-recovery 和 [PR #24](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/24)，继承 #23 的 3d0d2d2。[实现 bc7a5a8](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/bc7a5a8405c06de49ae8fde624414a3372a2769a) 的 [cpp 与 model](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49049702371) 成功。文档提交另核对[最新检查](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/24/checks)。
+- A3、A4 主机功能通过。六条进程退出轨迹均未重复执行。R03、R04 的真实校时、防回滚设施、掉电及介质验证保留。R02 与 R05～R09 仍按各自出口处理。
+
+## 2026-12-13 · DESIGN-02 增量
+
+- main 335cf08，#20～22 开放，#22 的 ced9e56 相对 #20 仅改 README 和六份规划文档。#21 最新交接为 1a2c58d。独立分支 feature/design-02-ack-auth 见 [PR #23](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/23)。
+- [实现 0dabf88](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/0dabf88ef6d92a72dc443fdc976e5fccd5cd70a5) 的 [cpp 和 model](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49048909669) 成功。后续文档提交另核对 [PR 最新检查](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/23/checks)。A1 新入口通过，A2 仅在模拟可信通道与预置会话条件下通过。R02 的产品信任边界及 R03～R09 仍需处理。
+
+## 进度账
+
+| 里程碑 | 计入项 | 贡献 | 依据与缺口 |
+| --- | ---: | ---: | --- |
+| M1 | 5/5 | 5.00 | [Q-V1.1 负责人确认与工程复核](N3L_CHANGELOG.md)，仅确认目标 |
+| M2 | 14/14 | 10.00 | SIM-01～14 主机证据齐备 |
+| M3 | 5/5 | 15.00 | CORE-01～05 主机分支验证完成 |
+| M4 | 5/6 | 8.33 | 专项评审、分发与认证、时间与恢复、采样兼容、混合负载与资源预算已交付 |
+| M5～M8 | 0/24 个基本工作包 | 0.00 | 公开仓库没有足以判定硬件、产品、系统或现场通过的证据 |
+
+工程覆盖 = 5 × 5/5 + 10 + 15 + 10 × 5/6 ≈ **38.3%**。M1 第五项已按 CR-01 复核，DESIGN-06 暂缓不计分，剩余 1 + 24～39 = **25～40 个子阶段**。本轮外部等待为 GitHub CI，未发生跨日阻塞。尚无稳定吞吐依据，8～19 周情景估算不变，外部等待另计。首版规模按 CR-01 调整，权重、硬件边界与周期不变。
+
+## 规划时审计快照（DESIGN-02 前）
+
+- 公开仓库 chrenguo-stack/Greenhouse-LoRa-Core。main 为 [335cf08](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/335cf084c0813a841651e89323bfac3a4a8963a2)，含 SIM-01；完整主机基线为 [232110d](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/232110d7132814ad80a5d6957f3a572eb92d7bd8)。本次规划前 PR #1～#21 均开放。下表是审计时刻的 head，后续更新以 GitHub 为准。
+- 逐个执行 git merge-base --is-ancestor 验证 #1～#20 的 head 均可从 232110d 追溯。#1、#2、#3 曾在 8dd5494 汇合。相对 main，完整基线新增历史 31 个提交，累计涉及 111 个文件。#21 是另一条文档分支，原始 b2cda24 不在 #20 历史中。不得直接相加 PR 变更量。未执行合并或关闭。
+- GitHub 检查汇总中 #1～#14 各有 model 成功，#15～#20 各有 cpp 和 model 成功。#21 面向 DESIGN-01，未触发仅针对 main 的工作流，无 CI 通过结论。后续文档 PR 也要按实际目标分支判断。
+- 重新在 232110d 的干净构建目录使用 G++ 14.2、CMake 3.31.10 和 C++17 构建，CTest 21/21、Python 177/177 通过。覆盖 5,731 个帧输入、605 组事务、2,862 条选路快照、九组 48 小时合成输入和恢复轨迹。历史 [CORE-05 核账](CORE_05.md)及 [DESIGN-01 探针](DESIGN_01.md)仍适用。再次观察到 sequential_ack=0、by_id_ack=1。反例测试通过不表示风险消除。
+- 实板、现场、合入与发布未获本次审计确认。主机对照不能关闭 R02～R08 的设备及产品前置条件。当前可继续 DESIGN-02 主机工作，不能据此进入 M5。
+
+## 交付物与证据索引
+
+[SIM-01 起始测试](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48945487770)及[架构](architecture.md)。#2 是规划和证据维护，不另算模拟阶段。
+
+| 阶段 | PR | 审计时 head | 检查记录 |
+| --- | --- | --- | --- |
+| SIM-02 | [#1](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/1) | [46e07ee](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/46e07ee521e153f6fa1e945616fc2186ca4603d7) | [成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48958549110) |
+| SIM 计划 | [#2](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/2) | [1a4072e](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/1a4072e10f624760909ece51ee0f4e7add7e6f15) | [成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48960826305) |
+| SIM-03 | [#3](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/3) | [6f5d4f1](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/6f5d4f17f9e00e39e7e7bf97dcbd93f59ad83eaa) | [成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48960743513) |
+| SIM-04 | [#4](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/4) | [9e40447](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/9e4044778a20198c53422d4c5a7dd6a8da48f622) | [成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48962290965) |
+| SIM-05 | [#5](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/5) | [211c806](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/211c80672cce122222de77cbda7795dd87beb6aa) | [成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48963099390) |
+| SIM-06 | [#6](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/6) | [3fc58df](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/3fc58dfc476decd030fd91087acbdc13afb74891) | [成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48963764068) |
+| SIM-07 | [#7](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/7) | [5d455d7](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/5d455d71f76d1d3ec83726b773f4b740c8d52321) | [成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48965739632) |
+| SIM-08 | [#8](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/8) | [565738f](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/565738f3a7f592ad6edfb5213ad26255f762a4a3) | [成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48966379478) |
+| SIM-09 | [#9](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/9) | [145990c](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/145990c6dddb693d0855b41af8dc420e7be9bef1) | [成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48967795519) |
+| SIM-10 | [#10](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/10) | [9a1e61a](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/9a1e61a2d0ed5d2d630c3a5f06f5f481f98d3f56) | [成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48970040700) |
+| SIM-11 | [#11](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/11) | [8f942b1](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/8f942b1ec557bfe59581bc4330e50b3cfe7b5971) | [成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48985768120) |
+| SIM-12 | [#12](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/12) | [fb46576](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/fb4657694af2807af2ea950de51c5fcfbc76b5ab) | [成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48986224541) |
+| SIM-13 | [#13](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/13) | [0e518cf](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/0e518cf7ff7c2c7dd7af82719891ac5fac774e5c) | [成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48986748042) |
+| SIM-14 | [#14](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/14) | [f935972](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/f9359724d82418aba3f0b1dcbc309cfb9b9d20aa) | [成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48987511733) |
+| CORE-01 | [#15](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/15) | [777378f](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/777378f35b3b64489d915d5bfd89574695614324) | [成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48989316282) |
+| CORE-02 | [#16](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/16) | [d191ff7](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/d191ff7d9d916725dc4eb6f03e9ed1a89aa9f381) | [成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48989889981) |
+| CORE-03 | [#17](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/17) | [992ced9](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/992ced9da794554c6b86fc415b3dc45219348279) | [成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48991169805) |
+| CORE-04 | [#18](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/18) | [d9824e2](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/d9824e21076a100d778d065e0c25e6a39eba10b4) | [成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48992749466) |
+| CORE-05 | [#19](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/19) | [e56bf7e](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/e56bf7ebe43f2d9903673de3bcdb8f454ad4b4c7) | [成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48994171325) |
+| DESIGN-01 | [#20](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/20) | [232110d](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/232110d7132814ad80a5d6957f3a572eb92d7bd8) | [成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48995237005) |
+| DESIGN-02 原交接 | [#21](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/21) | [b2cda24](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/b2cda249f08f4ef0db1c9a22d3cb2d6bc6fbd9a7) | 未触发 |
+
+## 下次更新
+
+1. 重查仓库可见性、main、依赖 head、工作区和同名开发分支。核对比较起点、实际文件变化和绑定当前 SHA 的 CI。
+2. 维护本页顶部状态、计分和阻塞。历史表保留为快照，追加本阶段分支、提交、PR、运行记录和未验证范围。
+3. 每次交付报告里程碑、退出项变化、总进度、剩余子阶段与周期、风险及下一项。重估时记录实际投入、外部等待、范围差异和确认依据。

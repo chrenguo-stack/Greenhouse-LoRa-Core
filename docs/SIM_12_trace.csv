@@ -1,0 +1,7 @@
+case,before_retry,retry,second_retry,effects,executed_at
+before_prepare_commit,absent,execute,cached,1,14
+before_effect,unknown,unknown,unknown,0,
+after_effect,unknown,unknown,unknown,1,
+before_result_commit,unknown,unknown,unknown,1,
+after_result_commit,cached,cached,cached,1,7
+ack_lost,cached,cached,cached,1,7
