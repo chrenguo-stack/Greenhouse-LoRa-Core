@@ -13,7 +13,7 @@
 
 ## 开发入口
 
-先读[总体计划 V1.0](docs/N3L_MASTER_PLAN.md)、[当前状态与证据](docs/N3L_CURRENT_STATE.md)和[里程碑退出条件](docs/N3L_MILESTONES.md)。[验收矩阵](docs/N3L_ACCEPTANCE.md)、[风险登记](docs/N3L_RISK_REGISTER.md)及[变更记录](docs/N3L_CHANGELOG.md)用于阶段复审。本轮交付见 [DESIGN-02 主机报告](docs/DESIGN_02.md)及[后续交接](docs/N3L_DESIGN_03_HANDOFF.md)。多事务使用 [Dispatcher](include/greenhouse_lora/dispatch.hpp)，仅供可信主机实验。实验封装可达 150 字节，真实链路来源及密钥管理待验证。
+先读[总体计划 V1.0](docs/N3L_MASTER_PLAN.md)、[当前状态与证据](docs/N3L_CURRENT_STATE.md)和[里程碑退出条件](docs/N3L_MILESTONES.md)。[验收矩阵](docs/N3L_ACCEPTANCE.md)、[风险登记](docs/N3L_RISK_REGISTER.md)及[变更记录](docs/N3L_CHANGELOG.md)用于阶段复审。本轮交付见 [DESIGN-03 可信时间与进程恢复报告](docs/DESIGN_03.md)和[后续交接](docs/N3L_DESIGN_04_HANDOFF.md)。[Recovery](include/greenhouse_lora/recovery.hpp) 需显式接入，限定 Linux 单写者主机。认证边界见 [DESIGN-02](docs/DESIGN_02.md)。多事务使用 [Dispatcher](include/greenhouse_lora/dispatch.hpp)，仅供可信主机实验。实验封装可达 150 字节，真实链路来源及密钥管理待验证。
 
 ## 历史阶段资料
 
@@ -35,7 +35,7 @@
 
 ## CORE-03 节点选路及路径准入
 
-[选路合同与复现方法](docs/CORE_03.md)覆盖健康保持、故障接替、重启与旧路径拒绝。[Router](include/greenhouse_lora/routing.hpp) 使用可信的合成探测及来源，按节点维护版本。主机端依赖 OpenSSL 开发包（Ubuntu 的 libssl-dev），仅使用 libcrypto 计算排序摘要。
+[选路合同与复现方法](docs/CORE_03.md)覆盖健康保持、故障接替、重启与旧路径拒绝。[Router](include/greenhouse_lora/routing.hpp) 使用可信的合成探测及来源，按节点维护版本。主机端依赖 OpenSSL 开发包（Ubuntu 的 libssl-dev），选路使用 libcrypto 计算排序摘要。
 
 ## CORE-02 主机帧与接收窗口
 
@@ -43,7 +43,7 @@
 
 ## CORE-01 主机库
 
-需要 CMake 3.20+、支持 C++17 的编译器和 OpenSSL 开发包。测试另需 Python 3.10+。无需板级 SDK。静态库 greenhouse_lora 提供[公共类型、时间与执行记录接口](docs/CORE_01.md)。下列命令在仓库根目录执行。
+当前主机构建需要 Linux、CMake 3.20+、支持 C++17 的编译器和 OpenSSL 开发包。测试另需 Python 3.10+。无需板级 SDK。静态库 greenhouse_lora 提供[公共类型、时间与执行记录接口](docs/CORE_01.md)。下列命令在仓库根目录执行。
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_STANDARD=17

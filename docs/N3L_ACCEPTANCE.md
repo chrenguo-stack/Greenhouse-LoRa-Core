@@ -23,6 +23,10 @@
 
 [0dabf88 主机证据与输入](DESIGN_02.md#复核与证据) · [CI](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49048909669)。A1 新入口通过，A2 在可信上一跳假设下通过。专项 3 组失败 0，原验收门槛不变。台架、系统和现场均未测。
 
+## DESIGN-03 记录 · 2026-12-13
+
+[bc7a5a8 复核记录及输入](DESIGN_03.md#结果与复核) · [CI](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49049702371)。A3、A4 主机通过，专项 5 组失败 0。六条进程退出轨迹中三条按设计返回 unknown。满盘使用写配额注入，回滚限校验锚保留的情形。未测真实校时、掉电、台架、系统或现场。
+
 ## 量化目标登记
 
 下列参数当前均为**待签认**。产品负责人给出场景和可接受目标，工程负责人在 DESIGN-05 给出预算与测量可行性，DESIGN-06 对照确认并锁定版本。不得用 19 节点、48 小时、容量 16、128 字节或任一模拟送达率替代现场目标。
