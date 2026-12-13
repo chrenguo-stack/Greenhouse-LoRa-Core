@@ -4,6 +4,12 @@
 
 **M4 / DESIGN-06 已评审，出口暂缓。** [复审证据](DESIGN_06_Q11_REVIEW.md) · [首版目标 Q-V1.1](N3L_Q_V1_1.md) · [复审交接](N3L_DESIGN_06_HANDOFF.md)。未合入 main，未进入 M5、固件、台架、现场或发布。
 
+## 2026-12-13 · DESIGN-04 可靠确认与清账
+
+- main 335cf08。design-04/verified-receipts 承接 [#41](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/41) 的 e4b902a（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49174248134)）。PR 对 main 含历史，[本阶段增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/e4b902aad7aa496a6d740b905aaff3d79a539ac0...design-04/verified-receipts)独立核查，首次集成另审 R09。
+- [R05 可靠确认](DESIGN_04_RECEIPTS.md)主机通过，与 R02 一起待 DESIGN-06 复审。建议下一项在 DESIGN-05 核对 18 字节回传、迟发及集中负载。R08 仍开放。
+- Q-V1.1 不变，M4 5/6，覆盖 38.3%，整改不重复计分。沿用剩余 25～40 子阶段、8～19 周情景估算，外部等待含 CI。未启动 M5。
+
 ## 2026-12-13 · DESIGN-02 双端撤销
 
 - main 335cf08。design-02/dual-revocation 承接 [#39](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/39) 的 a51ab9b（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49126788593)）。对 main 的 PR 含前序历史，[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/a51ab9b79203ed2ec3598f3ab94e4b828b96b043...design-02/dual-revocation)单独复核。首次集成前另审 R09。

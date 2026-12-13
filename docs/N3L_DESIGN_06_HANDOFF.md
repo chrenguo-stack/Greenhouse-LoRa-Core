@@ -2,7 +2,13 @@
 
 2026-12-13 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [状态](N3L_CURRENT_STATE.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
 
-当前分支 design-02/dual-revocation。[R02 七组分端测试](DESIGN_02_REVOCATION.md)主机通过。核对公开仓库、AGENTS.md、祖先、工作树、最新 SHA 双检查与状态页。保留 2＋8 高负载及公私隔离。仅在控制方可信停发后，旧在途命令最迟 10 秒失效。超时不能证明双方完成撤销。
+当前分支 design-04/verified-receipts。[R05](DESIGN_04_RECEIPTS.md) 与 R02 主机通过待复审。核实公开仓库、AGENTS.md、祖先、工作树、最新 SHA 两项 CI 与状态页。保持公私隔离和 2＋8 高负载。
+
+建议下一项回 DESIGN-05，在既有迟发和命令集中反例中核对每次 18 字节确认的下行占用与唤醒成本。优先复用现有窗口，不扩大参数扫描。确认依赖同一逻辑接收库，切换独立未同步库未验证。R08 留 DESIGN-06。各包独立分支及 PR，未授权合并、实板或发布。
+
+## 可靠确认前入口
+
+当时分支 design-02/dual-revocation。[R02 七组分端测试](DESIGN_02_REVOCATION.md)主机通过。核对公开仓库、AGENTS.md、祖先、工作树、最新 SHA 双检查与状态页。保留 2＋8 高负载及公私隔离。仅在控制方可信停发后，旧在途命令最迟 10 秒失效。超时不能证明双方完成撤销。
 
 建议下一项返回 DESIGN-04 处理 R05，先验证接收方提交失败、错批和迟到回执不会误清待发记录。R06、R08 分属原包。各用独立分支与 PR，再交 DESIGN-06 复审。不授权合并、上板或发布。
 

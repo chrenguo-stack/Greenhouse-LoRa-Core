@@ -17,7 +17,9 @@
 
 首版按 [Q-V1.1](docs/N3L_Q_V1_1.md) 验收，2 个网关、最多 8 个子节点。10 节点保留为压力对照。
 
-最新见 [DESIGN-02 双端撤销](docs/DESIGN_02_REVOCATION.md)，构建后用 `ctest --test-dir build -R "^design[.]revocation$" -V` 复核。
+最新见 [DESIGN-04 可靠确认与清账](docs/DESIGN_04_RECEIPTS.md)，构建后用 `ctest --test-dir build -R "^samples[.]receipts$" -V` 复核。
+
+前序见 [DESIGN-02 双端撤销](docs/DESIGN_02_REVOCATION.md)，构建后用 `ctest --test-dir build -R "^design[.]revocation$" -V` 复核。
 
 上次出口见 [DESIGN-06 无板收口复审](docs/DESIGN_06_Q11_REVIEW.md)。按 [Q-V1.1](docs/N3L_Q_V1_1.md) 复核后 M4 暂缓，未进入 M5。
 
