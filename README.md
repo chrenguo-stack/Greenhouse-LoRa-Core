@@ -17,7 +17,9 @@
 
 首版按 [Q-V1.1](docs/N3L_Q_V1_1.md) 验收，2 个网关、最多 8 个子节点。10 节点保留为压力对照。
 
-最新见 [DESIGN-05 控制节点与采集节点的负载差异](docs/DESIGN_05_ROLES.md)，构建后用 `ctest --test-dir build -R '^roles[.]' -V` 复核。
+最新见 [DESIGN-05 分次探测与实测准备](docs/DESIGN_05_PROBE_YIELD.md)和[空白记录表](docs/N3L_BENCH_EVENTS.csv)，构建后用 `ctest --test-dir build -R '^probes[.]yield$' -V` 复核。
+
+前序见 [DESIGN-05 控制节点与采集节点的负载差异](docs/DESIGN_05_ROLES.md)，构建后用 `ctest --test-dir build -R '^roles[.]' -V` 复核。
 
 前序见 [DESIGN-05 业务与探测复用](docs/DESIGN_05_REUSE.md)，构建后用 `ctest --test-dir build -R '^(design[.]gateway|evidence[.]reuse)$' -V` 复核。
 
