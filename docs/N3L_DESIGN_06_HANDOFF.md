@@ -2,7 +2,11 @@
 
 2026-12-13 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [状态](N3L_CURRENT_STATE.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
 
-当前候选为 fix/design-05-wake-detection，先核对最新提交两项检查、AGENTS.md、公开仓库、工作树、祖先、[唤醒复核](DESIGN_05_WAKE.md)和状态页。下一项建议在 DESIGN-05 独立分支和 PR 复核接替时的队列竞争与双向观测开销，保留首成功 60.775 秒和按需发现 61.75 秒反例。R02、R05、R06、R08 保持开放。不得降标、清账、合并或进入 M5。
+当前候选为 fix/design-05-handover-cost。先核对公开仓库、AGENTS.md、工作树、祖先、最新提交两项检查、[接替复核](DESIGN_05_HANDOVER.md)与状态页。下一项建议在 DESIGN-05 独立分支与 PR 查明既有双向证据的可用性，逐节点验证连续负载下的补探、到期和无证据停发。保留控制优先和 Q3、Q4 反例。R02、R05、R06、R08 未关闭。不得降标、清账、合并或进入 M5。
+
+## 接替排队整改前入口
+
+当时候选为 fix/design-05-wake-detection，先核对最新提交两项检查、AGENTS.md、公开仓库、工作树、祖先、[唤醒复核](DESIGN_05_WAKE.md)和状态页。下一项建议在 DESIGN-05 独立分支和 PR 复核接替时的队列竞争与双向观测开销，保留首成功 60.775 秒和按需发现 61.75 秒反例。R02、R05、R06、R08 保持开放。不得降标、清账、合并或进入 M5。
 
 ## 唤醒整改前入口
 

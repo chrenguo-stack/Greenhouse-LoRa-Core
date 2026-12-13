@@ -15,7 +15,9 @@
 
 先读[总体计划 V1.0](docs/N3L_MASTER_PLAN.md)、[当前状态与证据](docs/N3L_CURRENT_STATE.md)和[里程碑退出条件](docs/N3L_MILESTONES.md)。[验收矩阵](docs/N3L_ACCEPTANCE.md)、[风险登记](docs/N3L_RISK_REGISTER.md)及[变更记录](docs/N3L_CHANGELOG.md)用于阶段复审。
 
-最新见 [DESIGN-05 节点唤醒与网关故障发现](docs/DESIGN_05_WAKE.md)，构建后用 `ctest --test-dir build -R "^wake[.]" -V` 复核。
+最新见 [DESIGN-05 接替排队与探测成本](docs/DESIGN_05_HANDOVER.md)，构建后用 `ctest --test-dir build -R "^handover[.]" -V` 复核。
+
+前序见 [DESIGN-05 节点唤醒与网关故障发现](docs/DESIGN_05_WAKE.md)，构建后用 `ctest --test-dir build -R "^wake[.]" -V` 复核。
 
 前序见 [DESIGN-05 存储与资源预算](docs/DESIGN_05_STORAGE.md)，构建后用 `ctest --test-dir build -R "^storage[.]" -V` 复核。
 
