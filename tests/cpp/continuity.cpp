@@ -1,4 +1,5 @@
 #include <greenhouse_lora/sample_store.hpp>
+#include <algorithm>
 #include <cstdlib>
 #include <stdexcept>
 #include <sys/wait.h>
@@ -107,6 +108,12 @@ void limits(const fs::path& dir) {
     CHECK((LinkBudget{240,SIZE_MAX}.samples() == 0));
     CHECK((!LinkBudget{240,0}.forwarded(SIZE_MAX)));
     CHECK((!LinkBudget{129,0}.forwarded(68)));
+    for (unsigned slot : {32,64}) {
+        Store small(dir/std::to_string(slot),Open::install,config(1),Role::node,{slot,0});
+        Endpoint receiver(config(1),Role::receiver);
+        CHECK(small.negotiate(receiver.offer()) == Result::incompatible);
+        CHECK(receiver.negotiate(small.offer()) == Result::incompatible);
+    }
     auto c = config(1);
     c.first_batch = UINT64_MAX;
     std::uint64_t id = 7;
@@ -129,6 +136,54 @@ void limits(const fs::path& dir) {
     CHECK(tx.confirm(42) == Result::ok);
     CHECK(tx.enqueue(0,0,original.items,id) == Result::ok && id == 106);
 }
+void interrupted_writes(const fs::path& dir) {
+    {
+        Store start(dir/"tx",Open::install,config(1),Role::node,{240,0});
+        std::uint64_t id;
+        CHECK(start.enqueue(original.time,0,original.items,id) == Result::ok && id == 42);
+    }
+    Batch out = original;
+    out.time = 0;
+    std::string packet;
+    {
+        Pair p(dir,2);
+        CHECK(p.tx.seal(42,p.router.state(),packet) == Result::ok);
+        p.rx.write_limit(8);
+        CHECK(p.rx.receive(p.router,a,packet,out) == Result::storage && out.time == 0);
+        CHECK(!p.rx.ready() && !p.rx.lookup(42));
+    }
+    {
+        Pair p(dir,3);
+        CHECK(!p.rx.lookup(42));
+        CHECK(p.tx.seal(42,p.router.state(),packet) == Result::ok);
+        CHECK(p.rx.receive(p.router,a,packet,out) == Result::ok && out == original);
+        p.tx.write_limit(0);
+        CHECK(p.tx.confirm(42) == Result::storage);
+        CHECK(p.tx.seal(42,p.router.state(),packet) == Result::storage);
+    }
+    {
+        Pair p(dir,4);
+        CHECK(p.tx.lookup(42) == original);
+        CHECK(p.tx.seal(42,p.router.state(),packet) == Result::ok);
+        CHECK(p.rx.receive(p.router,a,packet,out) == Result::duplicate);
+        CHECK(p.tx.confirm(42) == Result::ok);
+        for (unsigned i=43; i<=106; ++i) {
+            std::uint64_t id;
+            CHECK(p.tx.enqueue(i,0,original.items,id) == Result::ok && id == i);
+            CHECK(p.tx.seal(id,p.router.state(),packet) == Result::ok);
+            CHECK(p.rx.receive(p.router,a,packet,out) == Result::ok && out.id == i);
+            CHECK(p.tx.confirm(id) == Result::ok);
+        }
+    }
+    {
+        Pair p(dir,5);
+        CHECK(!p.rx.lookup(42) && p.rx.lookup(43) && p.rx.lookup(106));
+        Endpoint stale(config(5),Role::node);
+        CHECK(stale.negotiate(p.rx.offer()) == Result::ok);
+        CHECK(stale.seal(original,p.router.state(),packet) == Result::ok);
+        CHECK(p.rx.receive(p.router,a,packet,out) == Result::stale && out.id == 106);
+    }
+}
 void isolation(const fs::path& dir) {
     auto open = [&](Provision p, Role role=Role::node) {
         Store test(dir/"tx",Open::resume,p,role,{240,0});
@@ -137,6 +192,12 @@ void isolation(const fs::path& dir) {
     reject([&]{ open(config(6),Role::receiver); });
     auto other = config(6);
     ++other.domain;
+    reject([&]{ open(other); });
+    other = config(6);
+    other.first_batch = 0;
+    reject([&]{ open(other); });
+    other = config(6);
+    --other.generation;
     reject([&]{ open(other); });
     auto missing = config(6);
     missing.first_batch.reset();
@@ -169,4 +230,6 @@ int main() {
     restart(t.name);
     limits(t.name);
     isolation(t.name);
+    Temp interrupted;
+    interrupted_writes(interrupted.name);
 }

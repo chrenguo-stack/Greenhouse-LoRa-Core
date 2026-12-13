@@ -3,6 +3,9 @@
 #include "transactions.hpp"
 #include <array>
 #include <filesystem>
+#include <memory>
+
+namespace greenhouse_lora::detail { class Snapshot; }
 
 namespace greenhouse_lora::experiment {
 struct Time {
@@ -43,10 +46,9 @@ public:
     void write_limit(std::size_t bytes) noexcept { limit_ = bytes; }
 private:
     Scope scope_;
-    int directory_ = -1;
+    std::unique_ptr<detail::Snapshot> file_;
     std::size_t limit_ = SIZE_MAX;
     bool isolated_ = false, executing_ = false;
-    std::string anchor_;
     std::uint64_t boot_ = 0, path_ = 0, low_ = 0, center_ = 0, high_ = 0;
     std::array<std::uint64_t, 3> next_{0, 0, 1};
     std::uint64_t accepted_ = 0; // one past the highest prepared command

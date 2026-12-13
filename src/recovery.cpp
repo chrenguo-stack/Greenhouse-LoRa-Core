@@ -1,10 +1,5 @@
 #include <greenhouse_lora/recovery.hpp>
-#include <algorithm>
-#include <cstdio>
-#include <openssl/sha.h>
-#include <fcntl.h>
-#include <sys/file.h>
-#include <unistd.h>
+#include "snapshot.hpp"
 #include <stdexcept>
 #include <utility>
 
@@ -15,44 +10,6 @@ constexpr std::size_t max_records = 4096;
 
 void require(bool ok) {
     if (!ok) throw std::runtime_error("recovery state unavailable or inconsistent");
-}
-
-std::string digest(std::string_view data) {
-    unsigned char hash[SHA256_DIGEST_LENGTH];
-    require(SHA256(reinterpret_cast<const unsigned char*>(data.data()), data.size(), hash));
-    return {reinterpret_cast<const char*>(hash), sizeof hash};
-}
-
-struct File {
-    int fd;
-    ~File() { if (fd >= 0) close(fd); }
-};
-
-std::string read_file(int dir, const char* name, std::size_t bound) {
-    File file{openat(dir, name, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)};
-    require(file.fd >= 0);
-    std::string result;
-    char block[4096];
-    for (;;) {
-        auto n = read(file.fd, block, sizeof block);
-        require(n >= 0 && result.size() + n <= bound);
-        if (!n) return result;
-        result.append(block, n);
-    }
-}
-
-bool replace(int dir, const char* name, std::string_view bytes, std::size_t limit) {
-    File file{openat(dir, "stage", O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0600)};
-    if (file.fd < 0) return false;
-    while (!bytes.empty()) {
-        if (!limit) return false;
-        auto n = write(file.fd, bytes.data(), std::min(bytes.size(), limit));
-        if (n <= 0) return false;
-        bytes.remove_prefix(n);
-        limit -= n;
-    }
-    if (fsync(file.fd) || close(std::exchange(file.fd, -1))) return false;
-    return renameat(dir, "stage", dir, name) == 0 && fsync(dir) == 0;
 }
 
 void put(std::string& out, std::uint64_t n) {
@@ -83,24 +40,17 @@ Recovery::Recovery(const std::filesystem::path& dir, Scope scope, Open mode)
     require(scope_.capacity && scope_.capacity <= max_records);
     // Apply the same strict node name checks as the codec.
     (void)v1::ReceiveWindow(scope_.node, v1::Kind::request);
-    if (mode == Open::install) require(std::filesystem::create_directory(dir));
-    File lock{open(dir.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW)};
-    require(lock.fd >= 0 && flock(lock.fd, LOCK_EX | LOCK_NB) == 0);
-    directory_ = lock.fd;
-    if (mode == Open::resume) {
-        auto data = read_file(directory_, "state", 256 + scope_.capacity * (8 + v1::max_length));
-        anchor_ = read_file(directory_, "anchor", SHA256_DIGEST_LENGTH);
-        require(anchor_ == digest(data));
-        restore(data);
-    } else require(mode == Open::install);
+    require(mode == Open::install || mode == Open::resume);
+    file_ = std::make_unique<detail::Snapshot>(dir, mode == Open::install,
+                                              256 + scope_.capacity * (8 + v1::max_length));
+    if (mode == Open::resume) restore(file_->load());
     auto next = successor(boot_);
     require(next.has_value());
     boot_ = *next;
     require(commit());
-    lock.fd = -1;
 }
 
-Recovery::~Recovery() { close(directory_); }
+Recovery::~Recovery() = default;
 
 std::string Recovery::encode() const {
     std::string out = "N3L-R1";
@@ -157,16 +107,7 @@ bool Recovery::commit() {
     if (isolated_) return false;
     isolated_ = true;
     try {
-        if (!anchor_.empty()) {
-            auto prior = read_file(directory_, "state", 256 + scope_.capacity * (8 + v1::max_length));
-            require(digest(prior) == anchor_ &&
-                    read_file(directory_, "anchor", SHA256_DIGEST_LENGTH) == anchor_);
-        }
-        auto data = encode();
-        auto hash = digest(data);
-        if (!replace(directory_, "state", data, limit_) ||
-            !replace(directory_, "anchor", hash, limit_)) return false;
-        anchor_ = std::move(hash);
+        if (!file_->save(encode(), limit_)) return false;
         isolated_ = false;
         return true;
     } catch (const std::runtime_error&) {

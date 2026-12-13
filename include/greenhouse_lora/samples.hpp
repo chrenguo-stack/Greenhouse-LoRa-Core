@@ -28,7 +28,7 @@ bool operator==(const Batch&, const Batch&) noexcept;
 enum class Role : std::uint8_t { node = 1, receiver = 2 };
 enum class Result {
     ok, stopped, direction, incompatible, length, auth, path, invalid,
-    exhausted, replay, duplicate, conflict, stale
+    exhausted, replay, duplicate, conflict, stale, full, storage
 };
 
 struct Capabilities {
@@ -61,6 +61,7 @@ public:
     std::uint64_t rejected() const noexcept { return rejected_; }
 
 private:
+    friend class Store;
     enum class State { initial, active, paused };
     State state_ = State::initial;
     Provision provision_;

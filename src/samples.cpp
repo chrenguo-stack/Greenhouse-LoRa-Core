@@ -1,4 +1,6 @@
-#include <greenhouse_lora/samples.hpp>
+#include <greenhouse_lora/sample_store.hpp>
+#include <greenhouse_lora/dispatch.hpp>
+#include "snapshot.hpp"
 #include "aead.hpp"
 #include "utf8.hpp"
 #include <openssl/crypto.h>
@@ -273,6 +275,174 @@ Result Endpoint::receive(const Router& router, const GatewayId& source,
     if (result != Result::ok) return reject(result);
     remember(batch->id, std::move(*body));
     out = std::move(*batch);
+    return Result::ok;
+}
+
+std::size_t LinkBudget::available() const noexcept {
+    if ((slot != 32 && slot != 64 && slot != 128 && slot != 240) || extra >= slot) return 0;
+    return slot - extra;
+}
+
+std::size_t LinkBudget::samples() const noexcept {
+    return std::min<std::size_t>(128,available());
+}
+
+bool LinkBudget::forwarded(std::size_t bytes) const noexcept {
+    constexpr std::size_t d2_overhead = 22;
+    return bytes >= v1::min_length + d2_overhead && bytes <= v1::max_length + d2_overhead &&
+           bytes + experiment::proof_size <= available();
+}
+
+namespace {
+constexpr std::size_t pending_limit = 12, window_span = 64;
+void require_store(bool ok) {
+    if (!ok) throw std::runtime_error("sample continuity unavailable");
+}
+
+std::string identity(const Provision& p, Role role) {
+    std::string data = "N3L-S1";
+    put(data,std::uint8_t(role),1);
+    put(data,p.domain,4);
+    put(data,p.controller,4);
+    put(data,p.node.value.size(),1);
+    data += p.node.value;
+    put(data,*p.first_batch,8);
+    return data;
+}
+} // namespace
+
+Store::Store(const std::filesystem::path& dir, experiment::Open mode, Provision p,
+             Role role, LinkBudget link)
+    : endpoint_(p,role,Capabilities{2,2,1,1,std::uint8_t(link.samples())}), next_(p.first_batch) {
+    using experiment::Open;
+    require_store((mode == Open::install || mode == Open::resume) && next_ &&
+                  (role != Role::node || p.next.has_value()));
+    file_ = std::make_unique<detail::Snapshot>(dir,mode == Open::install, 128 + window_span*65);
+    if (mode == Open::resume) restore(file_->load());
+    // Commit the session before releasing an offer, even if no batch follows.
+    require_store(commit());
+}
+
+Store::~Store() = default;
+
+bool Store::commit() {
+    ready_ = false;
+    const auto& p = endpoint_.provision_;
+    auto data = identity(p,endpoint_.role_);
+    put(data,p.generation,4);
+    put(data,std::uint32_t(p.session),4);
+    put(data,next_.has_value(),1);
+    put(data,next_.value_or(0),8);
+    const auto& rows = endpoint_.role_ == Role::node ? pending_ : endpoint_.history_;
+    put(data,rows.size(),1);
+    for (const auto& row : rows) {
+        put(data,row.second.size(),1);
+        data += row.second;
+    }
+    ready_ = file_->save(data,limit_);
+    return ready_;
+}
+
+void Store::restore(std::string_view input) {
+    const auto& p = endpoint_.provision_;
+    const auto prefix = identity(p,endpoint_.role_);
+    require_store(input.substr(0,prefix.size()) == prefix);
+    input.remove_prefix(prefix.size());
+    auto read = [&](unsigned width) {
+        require_store(input.size() >= width);
+        auto n = get(input,0,width);
+        input.remove_prefix(width);
+        return n;
+    };
+    require_store(read(4) <= p.generation && read(4) < std::uint32_t(p.session));
+    const auto active = read(1);
+    const auto floor = read(8);
+    require_store(active == 1 ? floor >= *p.first_batch : active == 0 && floor == 0);
+    if (active) next_ = floor;
+    else next_.reset();
+    const bool sender = endpoint_.role_ == Role::node;
+    if (!sender) require_store(next_ == p.first_batch);
+    auto& rows = sender ? pending_ : endpoint_.history_;
+    auto count = read(1);
+    require_store(count <= (sender ? pending_limit : window_span));
+    while (count--) {
+        auto size = read(1);
+        require_store(size <= input.size() && size <= batch_size + 5*item_size);
+        auto body = input.substr(0,size);
+        auto batch = decode(body);
+        require_store(batch && batch->id >= *p.first_batch &&
+                      (!sender || !next_ || batch->id < *next_));
+        require_store(rows.emplace(batch->id,body).second);
+        input.remove_prefix(size);
+    }
+    require_store(input.empty());
+    if (!rows.empty()) {
+        auto high = sender ? (next_ ? *next_-1 : UINT64_MAX) : rows.rbegin()->first;
+        require_store(high - rows.begin()->first < window_span);
+    }
+}
+
+std::string Store::offer() const {
+    require_store(ready_);
+    return endpoint_.offer();
+}
+
+Result Store::negotiate(std::string_view peer) {
+    return ready_ ? endpoint_.negotiate(peer) : Result::storage;
+}
+
+Result Store::enqueue(std::uint64_t time, std::uint8_t clock, const std::vector<Item>& items,
+                      std::uint64_t& assigned) {
+    if (!ready_) return Result::storage;
+    if (endpoint_.role_ != Role::node) return Result::direction;
+    if (!next_) return Result::exhausted;
+    if (items.size() > 5) return Result::length;
+    Batch batch{*next_,time,clock,items};
+    if (!valid(batch)) return Result::invalid;
+    auto body = encode(batch);
+    // At least one byte is required for any gateway, even when offline.
+    if (header_size + endpoint_.provision_.node.value.size() + 1 + body.size() + tag_size > 128)
+        return Result::length;
+    if (pending_.size() >= pending_limit ||
+        (!pending_.empty() && batch.id - pending_.begin()->first >= window_span))
+        return Result::full;
+    pending_.emplace(batch.id,std::move(body));
+    next_ = experiment::successor(batch.id);
+    if (!commit()) return Result::storage;
+    assigned = batch.id;
+    return Result::ok;
+}
+
+std::optional<Batch> Store::lookup(std::uint64_t id) const {
+    if (!ready_) return {};
+    const auto& rows = endpoint_.role_ == Role::node ? pending_ : endpoint_.history_;
+    auto found = rows.find(id);
+    if (found == rows.end()) return {};
+    return decode(found->second);
+}
+
+Result Store::seal(std::uint64_t id, const Notice& path, std::string& packet) {
+    if (!ready_) return Result::storage;
+    if (endpoint_.role_ != Role::node) return Result::direction;
+    auto batch = lookup(id);
+    return batch ? endpoint_.seal(*batch,path,packet) : Result::stale;
+}
+
+Result Store::confirm(std::uint64_t id) {
+    if (!ready_) return Result::storage;
+    if (endpoint_.role_ != Role::node) return Result::direction;
+    if (!pending_.erase(id)) return Result::stale;
+    return commit() ? Result::ok : Result::storage;
+}
+
+Result Store::receive(const Router& router, const GatewayId& source, std::string_view packet,
+                      Batch& out) {
+    if (!ready_) return Result::storage;
+    Batch provisional{};
+    auto result = endpoint_.receive(router,source,packet,provisional);
+    if (result != Result::ok) return result;
+    if (!commit()) return Result::storage;
+    out = std::move(provisional);
     return Result::ok;
 }
 } // namespace greenhouse_lora::sample
