@@ -1,6 +1,7 @@
 #pragma once
 
-#include "transactions.hpp"
+#include "recovery.hpp"
+#include <memory>
 #include <array>
 
 namespace greenhouse_lora::experiment {
@@ -26,7 +27,8 @@ struct Packet {
 // Only trusted test producers may call seal. A gateway has no signing API.
 class Dispatcher final {
 public:
-    Dispatcher(Config config, std::size_t capacity, Executor::Effect effect);
+    Dispatcher(Config config, std::size_t capacity, Executor::Effect effect,
+               std::shared_ptr<Recovery> recovery = {});
     Dispatcher(const Dispatcher&) = delete;
     Dispatcher& operator=(const Dispatcher&) = delete;
 
@@ -36,7 +38,8 @@ public:
     [[nodiscard]] std::optional<Packet> poll(CommandId, const Router&, Sequence);
     [[nodiscard]] std::optional<Packet> seal(const v1::Frame&, const Notice&);
     [[nodiscard]] Decision receive(const Router&, const GatewayId& trusted_source,
-                                   v1::Kind expected, std::string_view packet);
+                                   v1::Kind expected, std::string_view packet,
+                                   std::optional<Time> trusted_time = {});
     [[nodiscard]] bool rotate(Config replacement);
     void revoke() noexcept { revoked_ = true; }
 
@@ -44,7 +47,8 @@ private:
     Config config_;
     std::size_t capacity_;
     MemoryJournal journal_;
-    Executor executor_;
+    std::shared_ptr<Recovery> recovery_;
+    Executor::Effect effect_;
     v1::ReceiveWindow requests_, receipts_;
     struct Entry {
         Entry(const Command& c, std::uint32_t timeout, Retry retry) : tx(c, timeout, retry) {}

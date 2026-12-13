@@ -22,7 +22,11 @@ Command numbered(unsigned n) {
 }
 struct Temp {
     char name[40] = "/tmp/n3l-recovery-XXXXXX";
-    fs::path dir = fs::path(mkdtemp(name)) / "journal";
+    fs::path dir;
+    Temp() {
+        CHECK(mkdtemp(name));
+        dir = fs::path(name) / "journal";
+    }
     ~Temp() { fs::remove_all(name); }
 };
 template<class F> void rejected(F f) {
@@ -88,7 +92,17 @@ void counters() {
     for (auto k : {Counter::command, Counter::sequence, Counter::session})
         CHECK(!r.reserve(k, 1));
     CHECK(successor(UINT64_MAX-1) == UINT64_MAX && !successor(UINT64_MAX));
-    Transaction tx(cmd, 1, Retry{65534});
+    auto long_lived = cmd;
+    long_lived.expires = WireTime{UINT32_MAX};
+    Transaction tx(long_lived, 1, Retry{65534});
+    const Notice path{node, BootId{1}, PathVersion{1}, GatewayId{"A"}};
+    for (unsigned i = 1; i <= UINT16_MAX; ++i) {
+        auto frame = tx.poll(Tick{4+i}, path, Session{1}, Sequence{i});
+        CHECK(frame && frame->attempt == Attempt{static_cast<std::uint16_t>(i)});
+        CHECK(frame->command.expires == long_lived.expires);
+    }
+    CHECK(!tx.poll(Tick{65540}, path, Session{1}, Sequence{65536}));
+    CHECK(tx.outcome() == Outcome::unknown);
     bool invalid = false;
     try { Transaction bad(cmd, 1, Retry{65535}); }
     catch (const std::invalid_argument&) { invalid = true; }
@@ -174,6 +188,19 @@ void storage() {
         CHECK(r.accept(cmd, Time{8, 0}, effect).action == (after ? "unknown" : "execute"));
     }
     CHECK(effects == 4);
+    Temp partial;
+    {
+        Recovery r(partial.dir, scope, Open::install);
+        r.write_limit(12);
+        CHECK(!r.reserve(Counter::command, 8) && !r.ready());
+    }
+    {
+        Recovery r(partial.dir, scope, Open::resume);
+        CHECK(r.reserve(Counter::command, 1) == 0);
+        fs::resize_file(partial.dir / "anchor", 0);
+        CHECK(r.accept(cmd, Time{6, 0}, effect).action == "storage_error");
+        CHECK(!r.ready());
+    }
     Temp interrupted;
     {
         Recovery r(interrupted.dir, scope, Open::install);
@@ -209,6 +236,17 @@ void authenticated() {
         CHECK(result.executed == WireTime{6});
         CHECK(result.action == (boot == 1 ? "execute" : "cached"));
         CHECK(effects == 1);
+        f.sequence = Sequence{store->reserve(Counter::sequence, 1).value()};
+        f.command = numbered(1);
+        auto unsynced = d.seal(f, router.state()).value().bytes;
+        CHECK(d.receive(router, a, v1::Kind::request, unsynced).action == "clock");
+        CHECK(effects == 1 && !store->lookup(CommandId{1}));
+        if (boot == 2) {
+            store->write_limit(0);
+            CHECK(!store->reserve(Counter::command, 1));
+            f.sequence = Sequence{100};
+            CHECK(!d.seal(f, router.state()));
+        }
     }
 }
 } // namespace

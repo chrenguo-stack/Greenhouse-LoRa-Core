@@ -74,16 +74,26 @@ std::optional<std::string> crypt(const Config& config, const Notice& path, v1::K
 }
 } // namespace
 
-Dispatcher::Dispatcher(Config config, std::size_t capacity, Executor::Effect effect)
+Dispatcher::Dispatcher(Config config, std::size_t capacity, Executor::Effect effect,
+                       std::shared_ptr<Recovery> recovery)
     : config_(std::move(config)), capacity_(capacity), journal_(config_.node, capacity),
-      executor_(journal_, std::move(effect)), requests_(config_.node, v1::Kind::request),
+      recovery_(std::move(recovery)), effect_(std::move(effect)),
+      requests_(config_.node, v1::Kind::request),
       receipts_(config_.node, v1::Kind::receipt) {
+    if (!effect_) throw std::invalid_argument("missing effect");
+    if (recovery_) {
+        const auto& scope = recovery_->scope();
+        if (scope.node.value != config_.node.value || scope.domain != config_.domain ||
+            scope.controller != config_.controller)
+            throw std::invalid_argument("recovery scope mismatch");
+    }
     if (requests_.register_session(config_.requests.session) != v1::Result::ok ||
         receipts_.register_session(config_.receipts.session) != v1::Result::ok)
         throw std::invalid_argument("missing registered session");
 }
 
 Status Dispatcher::add(const Command& command, std::uint32_t timeout, Retry retry) {
+    if (recovery_ && !recovery_->ready()) return Status::storage_error;
     if (revoked_ || command.key.node.value != config_.node.value || !timeout ||
         retry.max_retries == UINT16_MAX || validate(command) != Status::ok)
         return Status::invalid_argument;
@@ -128,7 +138,8 @@ std::optional<Packet> Dispatcher::poll(CommandId id, const Router& router, Seque
         return {};
     auto path = router.state();
     const auto& stream = config_.requests;
-    if (revoked_ || !stream.next || seq < *stream.next || !usable(config_, path))
+    if (revoked_ || !stream.next || seq < *stream.next || !usable(config_, path) ||
+        (recovery_ && (!recovery_->ready() || recovery_->boot() != path.boot)))
         path.gateway.reset();
     auto& entry = it->second;
     auto frame = entry.tx.poll(*router.now(), path, stream.session, seq);
@@ -140,6 +151,7 @@ std::optional<Packet> Dispatcher::poll(CommandId id, const Router& router, Seque
 
 std::optional<Packet> Dispatcher::seal(const v1::Frame& f, const Notice& path) {
     auto& stream = f.kind() == v1::Kind::request ? config_.requests : config_.receipts;
+    if (recovery_ && (!recovery_->ready() || recovery_->boot() != path.boot)) return {};
     if (revoked_ || !usable(config_, path) || f.command.key.node.value != config_.node.value ||
         f.session != stream.session || !stream.next || f.sequence < *stream.next) return {};
     std::string raw;
@@ -157,13 +169,16 @@ std::optional<Packet> Dispatcher::seal(const v1::Frame& f, const Notice& path) {
 }
 
 Decision Dispatcher::receive(const Router& router, const GatewayId& source,
-                             v1::Kind expected, std::string_view packet) {
+                             v1::Kind expected, std::string_view packet,
+                             std::optional<Time> trusted_time) {
     if (packet.size() < v1::min_length + overhead || packet.size() > v1::max_length + overhead ||
         packet.substr(0, 2) != "D2" ||
         (expected != v1::Kind::request && expected != v1::Kind::receipt)) return {"format"};
     if (revoked_) return {"revoked"};
+    if (recovery_ && !recovery_->ready()) return {"storage_error"};
     const auto& path = router.state();
-    if (!router.now() || !usable(config_, path)) return {"path"};
+    if (!router.now() || !usable(config_, path) ||
+        (recovery_ && path.boot != recovery_->boot())) return {"path"};
     const bool request = expected == v1::Kind::request;
     auto session = request ? config_.requests.session : config_.receipts.session;
     auto raw = crypt(config_, path, expected, session, packet.substr(0, header_size),
@@ -176,7 +191,10 @@ Decision Dispatcher::receive(const Router& router, const GatewayId& source,
     auto& window = request ? requests_ : receipts_;
     auto result = router.receive(window, source, path, *raw, f);
     if (result != v1::Result::ok) return {"rejected", {}, result};
-    if (request) return executor_.accept(f.command, *router.now());
+    if (request) {
+        if (recovery_) return recovery_->accept(f.command, trusted_time, effect_);
+        return Executor(journal_, std::ref(effect_)).accept(f.command, *router.now());
+    }
 
     auto it = pending_.find(f.command.key.number);
     if (it == pending_.end()) return {"unowned"};
