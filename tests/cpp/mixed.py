@@ -35,7 +35,7 @@ def busy(t, end):
 
 def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
         local=(), burst=2, sampled=None):
-    events = sorted(events, key=lambda e: (e[0], "FPBCS".index(e[1]), e[2], e[3]))
+    events = sorted(events, key=lambda e: (e[0], "FAPBCS".index(e[1]), e[2], e[3]))
     issued = {}
     for event in events:
         t, k, n, i, life, lost = event
@@ -61,8 +61,8 @@ def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
         valid = 3
         # Initial discovery began five ticks before the workload.
         last = [-5,-5]
-        probes = [(e[0],e[3]) for e in events if e[1] == "P"]
-        for t, mask in probes + [(end+1,None)]:
+        probes = [(e[0],e[3],e[1]) for e in events if e[1] in "AP"]
+        for t, mask, kind in probes + [(end+1,None,None)]:
             if timed < 14:
                 if mask is not None:
                     yield t, mask
@@ -79,6 +79,11 @@ def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
                 break
             for n in (0,1):
                 bit = 1 << n
+                if kind == "A" and n == 1:
+                    if last[n] is not None and t-last[n] >= 125*SECOND:
+                        valid &= ~bit
+                        last[n] = None
+                    continue
                 if mask & bit:
                     misses[n] = 0
                     last[n] = t
@@ -124,7 +129,7 @@ def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
             check(size == (control_size if kind == "C" else 128), name, line)
             want = ((size+23)//24+2)*(2 if kind == "C" else 1) if timed else (4 if kind == "C" else 6)
             if timed >= 2:
-                uart = 96 if timed >= 12 else 48 if timed >= 6 else 24
+                uart = 144 if timed == 23 else 96 if timed >= 12 else 48 if timed >= 6 else 24
                 prefix = 3 if timed >= 14 else 0
                 phases = (size+prefix+uart-1)//uart + (2*size+14)//15
                 want = phases*(2 if kind == "C" else 1)*(1 + timed%2)
@@ -136,7 +141,7 @@ def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
                     want += 2*delay if prior >= lost else 0
                 else:
                     if timed >= 14:
-                        want += 3*delay + (20,40,80)[(timed-14)//2]
+                        want += 3*delay + (20,40,80,20,20)[(timed-14)//2]
                     else:
                         want += delay if prior else 3*delay
             check(duration == want, name, line)

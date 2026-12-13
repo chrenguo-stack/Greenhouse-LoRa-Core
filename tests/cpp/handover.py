@@ -22,7 +22,7 @@ def collision(offset, mode=21):
     peaks = tuple(map(max,zip(*waits)))
     print("collision",mode,offset,peaks,"p95/p99",rank(commands,95),rank(commands,99))
     check((rank(commands,95),rank(commands,99)) ==
-          ((200,356) if mode == 23 else (202,356) if mode == 21 and not offset else (156,356)), "control tail")
+          ((200,354) if mode == 23 else (202,356) if mode == 21 and not offset else (156,356)), "control tail")
     return peaks
 
 

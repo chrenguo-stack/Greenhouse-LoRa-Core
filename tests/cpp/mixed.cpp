@@ -72,13 +72,13 @@ struct Node {
         check(router.advance(Tick{0}, BootId{1}, {{A,0,-50},{B,0,-70}}).status == Status::ok,
               "discovery");
     }
-    void advance(Time t, std::optional<unsigned> links = {}) {
+    void advance(Time t, std::optional<unsigned> links = {}, bool only_a = false) {
         Tick now{origin+t};
         if (!links && router.now() == now) return;
         std::vector<Probe> probes;
         if (links) {
             probes.push_back({A, t+1, *links & 1 ? std::optional<int>(-50) : std::nullopt});
-            probes.push_back({B, t+1, *links & 2 ? std::optional<int>(-70) : std::nullopt});
+            if (!only_a) probes.push_back({B, t+1, *links & 2 ? std::optional<int>(-70) : std::nullopt});
         }
         check(router.advance(now, BootId{1}, probes).status == Status::ok, "route clock");
         const auto& p = router.state();
@@ -108,12 +108,15 @@ struct Replay {
     // Modes 8/9 add one tick per commit, 10/11 and 12/13 add two.
     unsigned storage() const { return timed < 8 ? 0 : timed < 10 ? 1 : 2; }
 
+    bool first_service = false;
+
     unsigned wake() const {
         // One downlink preamble per attempt, never shared between target addresses.
-        return timed < 14 ? 0 : 20u << ((timed-14)/2);
+        return timed >= 20 ? 20 : timed < 14 ? 0 : 20u << ((timed-14)/2);
     }
 
     unsigned duration(bool control) const {
+        if (timed == 23) return (control ? 26 : 19) * 2; // 57600
         if (timed >= 12) return (control ? 26 : 20) * (1 + timed % 2); // 38400
         // Modes 4/5: H1 at 9600, 6/7: H1 at 19200. Odd modes double occupancy.
         if (timed >= 4) {
@@ -178,7 +181,26 @@ struct Replay {
         auto sample_job = live == waiting.end() ? saved : live;
         auto next = control != waiting.end() && (sample_job == waiting.end() || streak < burst)
                     ? control : sample_job;
+        // One tie on a direct handover. Protect every queued control's
+        // first reply budget, including time still needed for S1 admission.
+        if (first_service && control != waiting.end() && next == control) {
+            auto tied = std::find_if(waiting.begin(),waiting.end(),[&](const Job& j) {
+                return !j.control() && !j.saved && !j.attempts &&
+                       j.event.at == control->event.at && now <= j.eligible;
+            });
+            if (tied != waiting.end() && (live == waiting.end() || live == tied)) {
+                auto end = tied->eligible + duration(false) + 2*storage();
+                bool fits = true;
+                for (const auto& j : waiting) if (j.control()) {
+                    end += duration(true) + wake() + 3*storage();
+                    if (end >= j.deadline()) fits = false;
+                }
+                if (fits && now < tied->eligible) return;
+                if (fits) next = tied;
+            }
+        }
         if (next == waiting.end()) return;
+        first_service = false;
         Job job = *next;
         waiting.erase(next);
         auto& n = *network[job.event.node];
@@ -279,7 +301,7 @@ struct Replay {
     void run() {
         check(bool(std::cin >> nodes >> until >> capacity >> slot >> timed >> burst) &&
               nodes && nodes <= 19 && capacity && capacity <= 16 && until <= 3*24*60*60*40 &&
-              timed <= 19 && burst && burst <= 16, "bad experiment bounds");
+              (timed <= 21 || timed == 23) && burst && burst <= 16, "bad experiment bounds");
         for (unsigned i=0; i<nodes; ++i) network.emplace_back(std::make_unique<Node>(i,wake() != 0));
         waiting.reserve(nodes*(capacity+2));
         Event e{};
@@ -297,9 +319,12 @@ struct Replay {
                 physical = e.id; // Ground truth affects transmission only.
                 read();
             }
-            const bool probe = e.at == now && e.kind == 'P';
+            const bool only_a = e.at == now && e.kind == 'A';
+            if (only_a) check(timed >= 20 && nodes == 1 && e.id <= 1, "isolated A probe");
+            const bool probe = only_a || (e.at == now && e.kind == 'P');
             if (probe || (wake() && (now >= expiry[0] || now >= expiry[1]))) {
-                for (auto& n : network) n->advance(now,probe ? std::optional<unsigned>{e.id} : std::nullopt);
+                for (auto& n : network) n->advance(now,probe ? std::optional<unsigned>{e.id} : std::nullopt,only_a);
+                const auto previous = links;
                 if (probe) links = e.id;
                 for (unsigned i=0; i<2; ++i) {
                     if (probe && (e.id & (1u << i))) expiry[i] = now + probe_ttl;
@@ -308,6 +333,8 @@ struct Replay {
                 if (wake()) {
                     const auto& active = network.front()->router.state().gateway;
                     links = !active ? 0 : active->value == "A" ? 1 : 2;
+                    if (timed >= 20 && previous != links)
+                        first_service = previous && links;
                     std::cout << "G " << now << ' ' << links << '\n';
                 }
                 if (probe) read();

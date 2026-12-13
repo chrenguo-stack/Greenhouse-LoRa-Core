@@ -92,7 +92,7 @@ def observations(start):
 
 def audit(mode, rows, starts, changes, recoveries):
     from collections import Counter
-    period = (20,40,80)[(mode-14)//2]
+    period = (20,40,80,20,20)[(mode-14)//2]
     traffic, commits = Counter(), Counter()
     for key, (status, when, _, effects) in rows.items():
         node, kind, minute = key
@@ -123,7 +123,7 @@ def audit(mode, rows, starts, changes, recoveries):
             s, c = traffic[n,"S"], traffic[n,"C"]
             factor = 1 + mode%2
             ticks = dict(tx=(18*s+12*c)*factor,rx=12*c*factor,
-                         uart=(2*s+2*c)*factor, storage=2*commits[n],
+                         uart=((1 if mode == 23 else 2)*s+2*c)*factor, storage=2*commits[n],
                          wake=period*(total if all_nodes else c))
             ticks["sleep"] = 3*DAY-sum(ticks.values())
             check(min(ticks.values()) >= 0, "negative idle time")
@@ -133,7 +133,7 @@ def audit(mode, rows, starts, changes, recoveries):
         penalty = 24*(WATTS["rx"]-WATTS["sleep"])/(period*25)
         print("energy",mode,"all" if all_nodes else "target",total,max(daily),
               "5ms",max(daily)+5*penalty,"break-even ms",(1-max(daily))/penalty)
-        if mode in (14,15):
+        if mode in (14,15,20,21,23):
             check(max(daily)+5*penalty <= 1, "Q4 wake sensitivity")
 
 
