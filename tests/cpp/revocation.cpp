@@ -120,13 +120,75 @@ void scenario(Event event) {
     CHECK(done.action == "execute" && effects == (event == Event::delayed ? 2u : 1u));
     auto ack = fresh.seal({Session{2},Sequence{0},Attempt{1},next,done.executed},rx.state());
     auto reply = hop(2,K::receipt,rx,ack.value());
+    CHECK(fresh.revoke_if_current(scope,Session{2}));
+    // A genuine receipt already in flight remains valid at the unaware controller.
     step(tx,18);
     CHECK(sender.receive(tx,a,K::receipt,reply).action == "confirmed");
     CHECK(sender.outcome(next.key.number) == Outcome::confirmed);
+    sender.revoke();
+    CHECK(sender.outcome(next.key.number) == Outcome::confirmed);
 }
+
+void node_first() {
+    Temp tmp;
+    auto path = std::filesystem::path(tmp.name);
+    auto ns = std::make_shared<Recovery>(path/"node",scope,Open::install);
+    unsigned effects = 0;
+    auto effect = [&](const Command&){ ++effects; };
+    ActiveRoute rx(ns->boot()), tx(ns->boot());
+    Dispatcher d(cfg(1),2,effect,ns,trust,ControlEnd::node);
+    {
+        auto cs = std::make_shared<Recovery>(path/"controller",scope,Open::install);
+        Dispatcher c(cfg(1),2,effect,cs,trust,ControlEnd::controller);
+        CHECK(d.revoke_if_current(scope,Session{1}));
+        CHECK(c.add(cmd,5) == Status::ok);
+        auto p = hop(1,K::request,tx,c.poll(cmd.key.number,tx,Sequence{0}).value());
+        CHECK(d.receive(rx,a,K::request,p,Time{5,0}).action == "revoked");
+        Command waiting{{n,CommandId{2}},"status",WireTime{6},WireTime{16}};
+        CHECK(c.add(waiting,5) == Status::ok);
+        CHECK(c.revoke_if_current(scope,Session{1}));
+        CHECK(c.outcome(waiting.key.number) == Outcome::not_sent);
+        CHECK(c.outcome(cmd.key.number) == Outcome::unknown);
+    }
+    auto cs = std::make_shared<Recovery>(path/"controller",scope,Open::resume);
+    CHECK(cs->boot() != ns->boot());
+    try {
+        Dispatcher stale(cfg(1),2,effect,cs,trust,ControlEnd::controller);
+        CHECK(false);
+    } catch (const std::invalid_argument&) {}
+    Dispatcher c(cfg(2),2,effect,cs,trust,ControlEnd::controller);
+    Dispatcher fresh(cfg(2),2,effect,ns,trust,ControlEnd::node);
+    Command next{{n,CommandId{3}},"status",WireTime{6},WireTime{16}};
+    step(tx,6);
+    step(rx,6);
+    CHECK(c.add(next,5) == Status::ok);
+    auto p = hop(2,K::request,tx,c.poll(next.key.number,tx,Sequence{0}).value());
+    CHECK(fresh.receive(rx,a,K::request,p,Time{6,0}).action == "execute");
+    CHECK(effects == 1);
+}
+
+void legacy_sender() {
+    Temp tmp;
+    auto path = std::filesystem::path(tmp.name);
+    auto cs = std::make_shared<Recovery>(path/"controller",scope,Open::install);
+    auto ns = std::make_shared<Recovery>(path/"node",scope,Open::install);
+    auto fail = [](const Command&){ CHECK(false); };
+    Dispatcher legacy(cfg(1),2,fail,cs,trust);
+    Dispatcher d(cfg(1),2,fail,ns,trust,ControlEnd::node);
+    ActiveRoute tx(ns->boot()), rx(ns->boot());
+    auto longer = cmd;
+    longer.expires = WireTime{16};
+    CHECK(legacy.add(longer,10) == Status::ok);
+    auto wire = hop(1,K::request,tx,legacy.poll(longer.key.number,tx,Sequence{0}).value());
+    CHECK(d.receive(rx,a,K::request,wire,Time{6,0}).action == "outside");
+    CHECK(!ns->lookup(longer.key.number));
+}
+
 }
 
 int main() {
+    legacy_sender();
+    node_first();
     for (auto e : {Event::delivered,Event::lost,Event::uncertain,Event::no_clock,Event::delayed})
         scenario(e);
 }

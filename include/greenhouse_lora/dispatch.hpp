@@ -35,14 +35,18 @@ struct Packet {
     bool over_budget;
 };
 
-// One event loop and one instance per logical scope. Simulates both endpoints.
+// Omit the role only for the original combined test fixture.
+enum class ControlEnd { controller, node };
+
+// One trusted event loop per endpoint. Never clone a sender for a session.
 // Only trusted test producers may call seal. A gateway has no signing API.
 class Dispatcher final {
 public:
     Dispatcher(Config config, std::size_t capacity, Executor::Effect effect,
                std::shared_ptr<Recovery> recovery = {});
     // Strict profile: persistent generation, mandatory proof on every receive.
-    Dispatcher(Config, std::size_t, Executor::Effect, std::shared_ptr<Recovery>, GatewayTrust);
+    Dispatcher(Config, std::size_t, Executor::Effect, std::shared_ptr<Recovery>, GatewayTrust,
+               std::optional<ControlEnd> end = {});
     Dispatcher(const Dispatcher&) = delete;
     Dispatcher& operator=(const Dispatcher&) = delete;
 
@@ -55,10 +59,14 @@ public:
                                    v1::Kind expected, std::string_view packet,
                                    std::optional<Time> trusted_time = {});
     [[nodiscard]] bool rotate(Config replacement);
-    void revoke() noexcept { revoked_ = true; }
+    void revoke() noexcept;
+    // Trusted management input only. Scope capacity is not part of identity.
+    [[nodiscard]] bool revoke_if_current(const Scope&, Session) noexcept;
 
 private:
     bool revoked() const noexcept;
+    bool boot_matches(const Notice&) const noexcept;
+    std::optional<Packet> seal_frame(const v1::Frame&, const Notice&);
     Config config_;
     std::size_t capacity_;
     MemoryJournal journal_;
@@ -73,6 +81,7 @@ private:
     std::map<CommandId, Entry> pending_;
     std::optional<CommandId> highest_;
     std::optional<GatewayTrust> trust_;
+    std::optional<ControlEnd> end_;
     bool revoked_ = false;
 };
 } // namespace greenhouse_lora::experiment
