@@ -79,6 +79,10 @@ if(BUILD_TESTING)
                  "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/mixed.py" $<TARGET_FILE:mixed_replay> ${suite})
     endforeach()
 
+    add_executable(continuity_tests tests/cpp/continuity.cpp)
+    target_link_libraries(continuity_tests PRIVATE greenhouse_lora)
+    add_test(NAME samples.continuity COMMAND continuity_tests)
+
     add_executable(sample_tests tests/cpp/samples.cpp)
     target_link_libraries(sample_tests PRIVATE greenhouse_lora)
     foreach(suite IN ITEMS vectors dictionary limits compatibility replay)
