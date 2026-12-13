@@ -17,6 +17,10 @@ def check(ok, *context):
         raise AssertionError(context)
 
 
+def wake_ticks(mode):
+    return {16:40,17:40,18:80,19:80}.get(mode,20)
+
+
 def rank(values, p):
     return sorted(values)[(len(values)*p+99)//100-1] if values else "-"
 
@@ -51,11 +55,12 @@ def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
         lines.append(" ".join(map(str, (*event, origins.get((n,k,i), t)))))
     args = [sys.argv[1]] + (["measure"] if "measure" in sys.argv[3:] else [])
     if layout is not None:
-        check(len(args) == 1 and len(layout) == nodes and timed == 15, "layout")
+        check(len(args) == 1 and len(layout) == nodes and timed in (15,24,25), "layout")
         args.extend(["items","".join(map(str,layout))])
     data = subprocess.check_output(args, input="\n".join(lines)+"\n", text=True)
     starts, rows, peaks = defaultdict(list), {}, Counter()
     free = occupied = 0
+    last_saved_slot = None
     stats = None
     attempts_by_node = Counter()
     active_route = 1
@@ -148,15 +153,19 @@ def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
                 prior = len(starts[key])
                 if kind == "S":
                     check(now >= t+delay, name, "uncommitted sample", key)
-                    want += 2*delay if prior >= lost else 0
+                    if timed >= 24:
+                        want += ((18+3+uart-1)//uart + (18*8*SECOND+2399)//2400)*(1+timed%2)+4
+                    want += 2*delay if prior >= lost else (delay if timed >= 24 else 0)
                 else:
                     if timed >= 14:
-                        want += 3*delay + (20,40,80,20,20)[(timed-14)//2]
+                        want += 3*delay + wake_ticks(timed)
                     else:
                         want += delay if prior else 3*delay
             check(duration == want, name, line)
             if saved and slot:
-                check(now % slot == 0 and now//slot % nodes == int(n), name, line)
+                check(now//slot % nodes == int(n), name, line)
+                check(now//slot != last_saved_slot if timed >= 24 else now%slot == 0, name, line)
+                last_saved_slot = now//slot
             free = now + duration
             if spans is not None:
                 spans.append((now,free))

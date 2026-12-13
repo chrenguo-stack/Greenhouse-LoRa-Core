@@ -4,17 +4,22 @@ from mixed import DAY, MINUTE, SECOND, busy, check, job, route, run
 
 
 def review(mode, slot=53, *, nodes=10, keep_targets=False, observer=None, recovery_gap=0,
-           layout=None, controllers=None, probe_audit=None):
-    check(nodes == 10 or (nodes == 8 and mode in (14,15)), "scale profile")
+           layout=None, controllers=None, probe_audit=None, maintenance=None):
+    check(nodes == 10 or (nodes == 8 and mode in (14,15,24,25)), "scale profile")
     check(not keep_targets or (nodes == 8 and mode == 15), "same-work sensitivity")
     if layout is not None:
-        check(nodes == 8 and mode == 15 and not keep_targets and controllers in (2,4)
+        check(nodes == 8 and mode in (15,24,25) and not keep_targets and controllers in (2,4)
               and len(layout) == nodes and layout[0] == 5, "role profile")
     reporting = [n for n in range(nodes) if layout is None or layout[n]]
     batches = 4320*len(reporting)
     requests = 6912 if keep_targets else 8640
     schedule = []
-    probes = [] if probe_audit else None
+    probes = [] if probe_audit else maintenance
+    if mode in (24,25):
+        check(nodes == 8 and maintenance == [] and not probe_audit and not recovery_gap,
+              "fixed maintenance")
+        schedule.extend((at,"H",0,i%nodes,0,0)
+                        for i,at in enumerate(range(SECOND//2,3*DAY,6*SECOND)))
     if probe_audit:
         check(layout is not None and controllers == 4 and not recovery_gap and not observer,
               "isolated probe contention")
@@ -64,7 +69,10 @@ def review(mode, slot=53, *, nodes=10, keep_targets=False, observer=None, recove
             schedule.append(job(at, "C", minute, 10*SECOND, loss, n))
 
     spans = [] if observer else None
-    rows, starts, (samples, controls) = run(f"service{mode}-slot{slot}", schedule, 3*DAY,
+    label = f"service{mode}-slot{slot}"
+    if maintenance is not None:
+        label += "-concentrated" if layout else "-standard"
+    rows, starts, (samples, controls) = run(label, schedule, 3*DAY,
                                           nodes, 12, slot, mode, spans=spans, layout=layout, probes=probes)
     if probe_audit:
         probe_audit(rows,starts,probes)

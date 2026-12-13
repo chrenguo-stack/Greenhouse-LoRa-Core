@@ -108,7 +108,9 @@ sample::Batch batch(const Job& job, std::string_view layout) {
 struct Replay {
     std::string_view layout;
     unsigned nodes, until, capacity, slot, timed, burst;
-    unsigned probes_left = 0;
+    unsigned probes_left = 0, probe_node = 0;
+    Time probe_due = 0;
+    std::optional<Time> last_saved_slot;
     unsigned streak = 0, links = 3, physical = 3, peak_total = 0, max_wire = 0;
     Time now = 0, busy_until = 0;
     std::vector<std::unique_ptr<Node>> network;
@@ -125,9 +127,12 @@ struct Replay {
         return timed >= 20 ? 20 : timed < 14 ? 0 : 20u << ((timed-14)/2);
     }
 
+    // 18 B receipt: one UART tick, three air ticks and 100 ms turnaround.
+    unsigned receipt() const { return timed >= 24 ? 4*(1+timed%2)+4 : 0; }
+
     unsigned duration(bool control) const {
         if (timed == 23) return (control ? 26 : 19) * 2; // 57600
-        if (timed >= 12) return (control ? 26 : 20) * (1 + timed % 2); // 38400
+        if (timed >= 12) return (control ? 26 : 20) * (1 + timed % 2) + (control ? 0 : receipt()); // 38400
         // Modes 4/5: H1 at 9600, 6/7: H1 at 19200. Odd modes double occupancy.
         if (timed >= 4) {
             unsigned steps = timed < 6 ? (control ? 32 : 24) : (control ? 28 : 21);
@@ -180,19 +185,40 @@ struct Replay {
     }
 
     void start() {
-        if (!links || flight || now < busy_until || (waiting.empty() && !probes_left)) return;
+        if (flight || now < busy_until || (waiting.empty() && !probes_left)) return;
+        if (!links && !(timed >= 24 && probes_left)) return;
         auto control = waiting.end(), live = waiting.end(), saved = waiting.end();
         for (auto it = waiting.begin(); it != waiting.end(); ++it) {
             if (it->eligible > now) continue;
-            if (it->saved && slot && (now % slot || now/slot % nodes != it->event.node)) continue;
+            if (it->saved && slot) {
+                if (now/slot % nodes != it->event.node) continue;
+                // One start per rotating window. A late finish blocks the next
+                // owner until this non-preemptive flight has actually finished.
+                if (timed >= 24 ? last_saved_slot == now/slot : now%slot != 0) continue;
+            }
             auto& target = it->control() ? control : it->saved ? saved : live;
             if (target == waiting.end() || it->event.at < target->event.at) target = it;
         }
-        // One non-preemptive service window. This does not grant a route.
-        // Revisit the business queue before reserving the next node.
-        if (probes_left && control == waiting.end() && live == waiting.end()) {
+        // Preserve the one-tick retry backoff. Yield only if the retry and
+        // the entire check can still finish inside this node's six seconds.
+        bool due = control == waiting.end() && live == waiting.end();
+        if (timed >= 24 && probes_left) {
+            const auto needed = duration(true)+wake()+3*storage() + duration(true)+4;
+            auto retry = std::find_if(waiting.begin(),waiting.end(),[&](const Job& j) {
+                return links && j.control() && j.attempts &&
+                       std::max(now,j.eligible)+needed <= probe_due+6*40;
+            });
+            // A live/saved sample can be owed a turn after a control burst.
+            // Its worst-case service is shorter than the reserved retry.
+            due = retry == waiting.end();
+            if (!due) {
+                if (now < retry->eligible) return;
+                control = retry;
+            }
+        }
+        if (probes_left && due) {
             const unsigned width = duration(true)+4; // 84 B each way + 100 ms
-            std::cout << "H " << now << ' ' << nodes-probes_left << ' ' << width << '\n';
+            std::cout << "H " << now << ' ' << (timed >= 24 ? probe_node : nodes-probes_left) << ' ' << width << '\n';
             --probes_left;
             busy_until = now+width;
             return;
@@ -221,6 +247,7 @@ struct Replay {
         if (next == waiting.end()) return;
         first_service = false;
         Job job = *next;
+        if (timed >= 24 && job.saved && slot) last_saved_slot = now/slot;
         waiting.erase(next);
         auto& n = *network[job.event.node];
         n.advance(now);
@@ -242,7 +269,7 @@ struct Replay {
             auto bytes = unsigned(wire.size());
             auto uart = ((bytes+3)*10*40+38399)/38400;
             auto air = (bytes*8*40+2399)/2400;
-            steps = 2*(uart+air); // Mode 15, actual sealed sample length
+            steps = (1+timed%2)*(uart+air) + receipt();
         }
         auto middle = now + steps/2;
         if (job.control()) {
@@ -255,6 +282,8 @@ struct Replay {
             steps += wake() + (full ? 3 : 1) * storage();
         } else if (job.attempts > job.event.losses) {
             steps += 2*storage(); // S1 receive followed by sender confirmation.
+        } else if (receipt()) {
+            steps += storage(); // Wait for the peer write even on timeout.
         }
         // D2 stays intact in the trusted replay. Charge the actual forwarded length.
         auto wire_size = unsigned(wire.size());
@@ -326,9 +355,9 @@ struct Replay {
     void run() {
         check(bool(std::cin >> nodes >> until >> capacity >> slot >> timed >> burst) &&
               nodes && nodes <= 19 && capacity && capacity <= 16 && until <= 3*24*60*60*40 &&
-              (timed <= 21 || timed == 23) && burst && burst <= 16, "bad experiment bounds");
+              (timed <= 21 || (timed >= 23 && timed <= 25)) && burst && burst <= 16, "bad experiment bounds");
         if (!layout.empty())
-            check(timed == 15 && layout.size() == nodes &&
+            check((timed == 15 || timed >= 24) && layout.size() == nodes &&
                   layout.find_first_not_of("012345") == std::string_view::npos, "bad layout");
         for (unsigned i=0; i<nodes; ++i) network.emplace_back(std::make_unique<Node>(i,wake() != 0));
         waiting.reserve(nodes*(capacity+2));
@@ -372,9 +401,11 @@ struct Replay {
                 read();
             }
             if (e.at == now && e.kind == 'H') {
-                check(timed == 15 && nodes == 8 && !probes_left && now >= busy_until,
-                      "invalid probe round");
-                probes_left = nodes;
+                check(nodes == 8 && !probes_left && e.id < nodes &&
+                      ((timed == 15 && now >= busy_until) || timed >= 24), "invalid probe round");
+                probe_due = now;
+                probe_node = e.id;
+                probes_left = timed >= 24 ? 1 : nodes;
                 read();
             }
             service();

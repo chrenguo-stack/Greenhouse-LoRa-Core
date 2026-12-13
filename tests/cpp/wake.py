@@ -1,5 +1,5 @@
 """R06: distinguish actual reachability from qualified routing observations."""
-from mixed import DAY, MINUTE, SECOND, WATTS, busy, check, job, route, run
+from mixed import DAY, MINUTE, SECOND, WATTS, busy, check, job, route, run, wake_ticks
 
 
 def physical(at, mask):
@@ -92,7 +92,7 @@ def observations(start):
 
 def audit(mode, rows, starts, changes, recoveries, nodes, layout=None):
     from collections import Counter
-    period = (20,40,80,20,20)[(mode-14)//2]
+    period = wake_ticks(mode)
     traffic, commits = Counter(), Counter()
     for key, (status, when, _, effects) in rows.items():
         node, kind, minute = key
@@ -130,6 +130,13 @@ def audit(mode, rows, starts, changes, recoveries, nodes, layout=None):
             ticks = dict(tx=(air*s+12*c)*factor,rx=12*c*factor,
                          uart=(serial*s+2*c)*factor, storage=2*commits[n],
                          wake=period*(total if all_nodes else c))
+            if mode in (24,25):
+                # Already awake. Count receipt UART, RX, guard and peer write wait.
+                # Reserve a full timeout even on loss. Charge checks through outages.
+                probes = 3*DAY//(48*SECOND)
+                ticks["tx"] += 12*factor*probes
+                ticks["uart"] += factor*(s+2*probes)
+                ticks["rx"] += (3*factor+4+2)*s + (12*factor+4)*probes
             ticks["sleep"] = 3*DAY-sum(ticks.values())
             check(min(ticks.values()) >= 0, "negative idle time")
             watts = dict(WATTS,storage=0.33)
@@ -139,7 +146,7 @@ def audit(mode, rows, starts, changes, recoveries, nodes, layout=None):
         power["all" if all_nodes else "target"] = (max(daily)+5*penalty, sum(daily)+nodes*5*penalty)
         print("energy",mode,"all" if all_nodes else "target",total,max(daily),
               "5ms",max(daily)+5*penalty,"break-even ms",(1-max(daily))/penalty)
-        if layout is not None:
+        if layout is not None or mode >= 24:
             power["all_nodes" if all_nodes else "target_nodes"] = [v+5*penalty for v in daily]
         elif mode in (14,15,20,21,23):
             check(max(daily)+5*penalty <= 1, "Q4 wake sensitivity")
