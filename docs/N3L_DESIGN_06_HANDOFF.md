@@ -2,7 +2,11 @@
 
 2026-12-13 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [状态](N3L_CURRENT_STATE.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
 
-当前以 fix/design-05-storage-budget 的最新双检查成功提交为候选。先核对 AGENTS.md、公开仓库、工作树、祖先、[存储复核](DESIGN_05_STORAGE.md)与状态页。建议在 DESIGN-05 另开分支与 PR，保留 19200 超时反例与 38400 候选，补查全唤醒、定向唤醒与故障发现等待。原 R02 双端撤销、R05 适配迁移、R06 设备余量与 R08 资料仍需按各自出口处理。不得降低门槛、清账、合并或进入 M5。
+当前候选为 fix/design-05-wake-detection，先核对最新提交两项检查、AGENTS.md、公开仓库、工作树、祖先、[唤醒复核](DESIGN_05_WAKE.md)和状态页。下一项建议在 DESIGN-05 独立分支和 PR 复核接替时的队列竞争与双向观测开销，保留首成功 60.775 秒和按需发现 61.75 秒反例。R02、R05、R06、R08 保持开放。不得降标、清账、合并或进入 M5。
+
+## 唤醒整改前入口
+
+当时以 fix/design-05-storage-budget 的最新双检查成功提交为候选。先核对 AGENTS.md、公开仓库、工作树、祖先、[存储复核](DESIGN_05_STORAGE.md)与状态页。建议在 DESIGN-05 另开分支与 PR，保留 19200 超时反例与 38400 候选，补查全唤醒、定向唤醒与故障发现等待。原 R02 双端撤销、R05 适配迁移、R06 设备余量与 R08 资料仍需按各自出口处理。不得降低门槛、清账、合并或进入 M5。
 
 ## 存储整改前入口
 

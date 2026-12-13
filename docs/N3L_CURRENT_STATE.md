@@ -4,6 +4,12 @@
 
 **M4 / DESIGN-06 已评审，出口暂缓。** [复审证据](DESIGN_06_REVIEW.md) · [首版目标](N3L_Q_V1.md) · [复审交接](N3L_DESIGN_06_HANDOFF.md)。未合入 main，未进入 M5、固件、台架、现场或发布。
 
+## 2026-12-13 · DESIGN-05 唤醒与故障发现
+
+- main 335cf08。fix/design-05-wake-detection 承接 [#32](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/32) 的 e18f59d（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49090502922)）。[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/e18f59dcea529eeb0257819ac2ed07521f0d675a...fix/design-05-wake-detection)仅含公开主机测试、构建登记和文档。
+- [A7 唤醒与接替](DESIGN_05_WAKE.md)优先验证 500 ms 周期。固定负载下加倍组控制 p95 为 4.05 秒。换故障时刻后备用首成功最慢 60.775 秒。下一项建议在 DESIGN-05 处理接替时的排队冲突和有效观测成本。R02、R05、R06、R08 仍开放。
+- 原包整改不加分。M4 5/6、工程覆盖 38.3%、剩余 25～40 子阶段、8～19 周情景估算不变，外部等待含 CI。未进入 M5。
+
 ## 2026-12-13 · DESIGN-05 存储整改
 
 - main 335cf08。fix/design-05-storage-budget 承接 [#31](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/31) 的 62725f6（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49089545157)）。[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/62725f6972b74b393ee8f465fa38ea24d8651244...fix/design-05-storage-budget)仅改测试、构建登记及文档。
