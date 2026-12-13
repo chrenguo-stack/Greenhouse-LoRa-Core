@@ -25,12 +25,12 @@ Config cfg(unsigned g) {
 void step(Router& r, unsigned t) {
     CHECK(r.advance(Tick{t},r.state().boot).status == Status::ok);
 }
-Router route(BootId boot) {
-    Router r(n,boot,Tick{0},RoutingConfig{5,100,1});
-    CHECK(r.advance(Tick{0},boot,{{a,1,-50}}).status == Status::ok);
-    step(r,5);
-    return r;
-}
+struct ActiveRoute : Router {
+    explicit ActiveRoute(BootId boot) : Router(n,boot,Tick{0},RoutingConfig{5,100,1}) {
+        CHECK(advance(Tick{0},boot,{{a,1,-50}}).status == Status::ok);
+        step(*this,5);
+    }
+};
 std::string hop(unsigned g, K kind, const Router& r, const Packet& p) {
     auto key = issue_forward_key(trust,cfg(g),a,kind).value();
     return forward_packet(key,r.state(),kind,p.bytes).value();
@@ -43,7 +43,7 @@ void scenario(Event event) {
     };
     auto cs = open("controller",Open::install);
     auto ns = open("node",Open::install);
-    auto cr = route(ns->boot()), nr = route(ns->boot());
+    ActiveRoute cr(ns->boot()), nr(ns->boot());
     unsigned effects = 0;
     auto effect = [&](const Command&){ ++effects; };
     Dispatcher c(cfg(1),2,effect,cs,trust,ControlEnd::controller);
@@ -107,7 +107,7 @@ void scenario(Event event) {
     Dispatcher sender(cfg(2),2,effect,cs,trust,ControlEnd::controller);
     CHECK(!fresh.revoke_if_current(scope,Session{1}));
     CHECK(!sender.revoke_if_current(scope,Session{1}));
-    auto tx = route(ns->boot()), rx = route(ns->boot());
+    ActiveRoute tx(ns->boot()), rx(ns->boot());
     step(tx,16);
     step(rx,17);
     CHECK(fresh.receive(rx,a,K::request,packet,Time{17,0}).action == "source");
