@@ -13,7 +13,7 @@
 
 ## 开发入口
 
-先读[总体计划 V1.0](docs/N3L_MASTER_PLAN.md)、[当前状态与证据](docs/N3L_CURRENT_STATE.md)和[里程碑退出条件](docs/N3L_MILESTONES.md)。[验收矩阵](docs/N3L_ACCEPTANCE.md)、[风险登记](docs/N3L_RISK_REGISTER.md)及[变更记录](docs/N3L_CHANGELOG.md)用于阶段复审。继续 DESIGN-02 请核对[最新交接](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/blob/docs/design-02-handoff/docs/N3L_DESIGN_02_HANDOFF.md)。
+先读[总体计划 V1.0](docs/N3L_MASTER_PLAN.md)、[当前状态与证据](docs/N3L_CURRENT_STATE.md)和[里程碑退出条件](docs/N3L_MILESTONES.md)。[验收矩阵](docs/N3L_ACCEPTANCE.md)、[风险登记](docs/N3L_RISK_REGISTER.md)及[变更记录](docs/N3L_CHANGELOG.md)用于阶段复审。本轮交付见 [DESIGN-02 主机报告](docs/DESIGN_02.md)及[后续交接](docs/N3L_DESIGN_03_HANDOFF.md)。多事务使用 [Dispatcher](include/greenhouse_lora/dispatch.hpp)，仅供可信主机实验。实验封装可达 150 字节，真实链路来源及密钥管理待验证。
 
 ## 历史阶段资料
 

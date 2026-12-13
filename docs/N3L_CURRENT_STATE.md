@@ -2,7 +2,12 @@
 
 2026-12-13 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
 
-**当前 M4，已完成 DESIGN-01，下一项 DESIGN-02 尚未启动。** 首先复现 R01，再验证有界回执分发、身份认证及路径授权。新对话请核对 [交接 PR #21 的最新文件](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/blob/docs/design-02-handoff/docs/N3L_DESIGN_02_HANDOFF.md)，不要从旧 main 或文档分支直接修改源码。
+**M4 已完成 DESIGN-01 和 DESIGN-02 主机验证。DESIGN-03 尚未启动。** 见[阶段报告](DESIGN_02.md)及[下一项交接](N3L_DESIGN_03_HANDOFF.md)。未合入 main，未验证实板、现场或发布。
+
+## 2026-12-13 · DESIGN-02 增量
+
+- main 335cf08，#20～22 开放，#22 的 ced9e56 相对 #20 仅改 README 和六份规划文档。#21 最新交接为 1a2c58d。独立分支 feature/design-02-ack-auth 见 [PR #23](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/23)。
+- [实现 0dabf88](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/0dabf88ef6d92a72dc443fdc976e5fccd5cd70a5) 的 [cpp 和 model](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49048909669) 成功。后续文档提交另核对 [PR 最新检查](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/23/checks)。A1 新入口通过，A2 仅在模拟可信通道与预置会话条件下通过。R02 的产品信任边界及 R03～R09 仍需处理。
 
 ## 进度账
 
@@ -11,12 +16,12 @@
 | M1 | 4/5 | 4.00 | 已有公开范围与架构，Q1～Q5 未签认 |
 | M2 | 14/14 | 10.00 | SIM-01～14 主机证据齐备 |
 | M3 | 5/5 | 15.00 | CORE-01～05 主机分支验证完成 |
-| M4 | 1/6 | 1.67 | 完成专项评审与反例，尚无正式多事务分发器 |
+| M4 | 2/6 | 3.33 | 专项评审、有界分发与认证主机原型通过 |
 | M5～M8 | 0/24 个基本工作包 | 0.00 | 公开仓库没有足以判定硬件、产品、系统或现场通过的证据 |
 
-工程覆盖 = 5 × 4/5 + 10 + 15 + 10 × 1/6 ≈ **30.7%**。按整数展示约 31%。本轮计划和文档不增加功能分。余下 5 个设计子阶段及 24～39 个后续子阶段，参考 8～19 周，未计外部等待。与首次估算相比区间不变。没有核查其他仓库，不对其实际进度作推断。
+工程覆盖 = 5 × 4/5 + 10 + 15 + 10 × 2/6 ≈ **32.3%**。本次完成 1 个设计子阶段，剩余 4 + 24～39 = **28～43 个子阶段**。本轮外部等待为 GitHub CI，未发生跨日阻塞。尚无稳定吞吐依据，8～19 周情景估算不变，外部等待另计。未改变范围、权重、退出条件、硬件边界或周期，无基线变更。
 
-## 审计快照
+## 规划时审计快照（DESIGN-02 前）
 
 - 公开仓库 chrenguo-stack/Greenhouse-LoRa-Core。main 为 [335cf08](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/335cf084c0813a841651e89323bfac3a4a8963a2)，含 SIM-01；完整主机基线为 [232110d](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/232110d7132814ad80a5d6957f3a572eb92d7bd8)。本次规划前 PR #1～#21 均开放。下表是审计时刻的 head，后续更新以 GitHub 为准。
 - 逐个执行 git merge-base --is-ancestor 验证 #1～#20 的 head 均可从 232110d 追溯。#1、#2、#3 曾在 8dd5494 汇合。相对 main，完整基线新增历史 31 个提交，累计涉及 111 个文件。#21 是另一条文档分支，原始 b2cda24 不在 #20 历史中。不得直接相加 PR 变更量。未执行合并或关闭。
