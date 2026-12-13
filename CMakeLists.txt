@@ -1,0 +1,75 @@
+cmake_minimum_required(VERSION 3.20)
+project(greenhouse_lora VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_EXTENSIONS OFF)
+add_library(greenhouse_lora STATIC src/core.cpp src/frames.cpp src/stream.cpp src/window.cpp src/routing.cpp
+    src/reports.cpp src/transactions.cpp src/dispatch.cpp)
+find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+target_link_libraries(greenhouse_lora PRIVATE OpenSSL::Crypto)
+target_compile_features(greenhouse_lora PUBLIC cxx_std_17)
+target_include_directories(greenhouse_lora PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_compile_definitions(greenhouse_lora PRIVATE GREENHOUSE_LORA_VERSION="${PROJECT_VERSION}")
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(core_tests tests/cpp/foundation.cpp)
+    target_link_libraries(core_tests PRIVATE greenhouse_lora)
+    foreach(header IN ITEMS clock status storage types version frames stream window routing reports transactions dispatch)
+        set(unit "${CMAKE_CURRENT_BINARY_DIR}/check_${header}.cpp")
+        file(GENERATE OUTPUT "${unit}" CONTENT "#include <greenhouse_lora/${header}.hpp>\n")
+        target_sources(core_tests PRIVATE "${unit}")
+    endforeach()
+    foreach(suite IN ITEMS clock command storage)
+        add_test(NAME core.${suite} COMMAND core_tests ${suite})
+    endforeach()
+
+    add_executable(frame_tests tests/cpp/frames.cpp)
+    target_link_libraries(frame_tests PRIVATE greenhouse_lora)
+    foreach(suite IN ITEMS fields stream window)
+        add_test(NAME v1.${suite} COMMAND frame_tests ${suite})
+    endforeach()
+    find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME v1.vectors COMMAND Python3::Interpreter
+             "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/vectors.py" $<TARGET_FILE:frame_tests>)
+
+    add_executable(routing_tests tests/cpp/routing.cpp)
+    target_link_libraries(routing_tests PRIVATE greenhouse_lora)
+    foreach(suite IN ITEMS ingress limits)
+        add_test(NAME routing.${suite} COMMAND routing_tests ${suite})
+    endforeach()
+    add_test(NAME routing.reference COMMAND Python3::Interpreter
+             "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/routing.py" $<TARGET_FILE:routing_tests>)
+
+    add_executable(operation_tests tests/cpp/operations.cpp)
+    target_link_libraries(operation_tests PRIVATE greenhouse_lora)
+    foreach(suite IN ITEMS scheduling ledger exchange integration deadlines)
+        add_test(NAME operations.${suite} COMMAND operation_tests ${suite})
+    endforeach()
+    add_test(NAME operations.replay COMMAND Python3::Interpreter
+             "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/replay.py" $<TARGET_FILE:operation_tests>)
+
+    add_executable(diff_reports tests/cpp/diff_reports.cpp)
+    target_link_libraries(diff_reports PRIVATE greenhouse_lora)
+    foreach(suite IN ITEMS interruption matrix)
+        add_test(NAME differential.${suite} COMMAND Python3::Interpreter
+                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/diff_reports.py" $<TARGET_FILE:diff_reports> ${suite})
+    endforeach()
+
+    add_executable(diff_transactions tests/cpp/diff_transactions.cpp)
+    target_link_libraries(diff_transactions PRIVATE greenhouse_lora)
+    add_test(NAME differential.protocol COMMAND Python3::Interpreter
+             "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/diff_protocol.py"
+             $<TARGET_FILE:frame_tests> $<TARGET_FILE:diff_transactions>)
+
+    add_executable(dispatch_tests tests/cpp/dispatch.cpp)
+    target_link_libraries(dispatch_tests PRIVATE greenhouse_lora)
+    foreach(suite IN ITEMS ownership authentication paths)
+        add_test(NAME design.${suite} COMMAND dispatch_tests ${suite})
+    endforeach()
+
+    add_executable(design_review tests/cpp/design_review.cpp)
+    target_link_libraries(design_review PRIVATE greenhouse_lora)
+    add_test(NAME design.interfaces COMMAND design_review)
+    add_test(NAME design.budgets COMMAND Python3::Interpreter
+             "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/design_budgets.py")
+endif()
