@@ -1,0 +1,106 @@
+"""Q-V1.0 workload. These assertions cover host budgets only."""
+import sys
+from mixed import DAY, MINUTE, SECOND, busy, check, job, route, run
+
+
+def review(mode, slot=53):
+    schedule = []
+    changes, recoveries = [], []
+    for day in range(3):
+        start = day*DAY
+        # B takes over, A returns without preemption. Later both disappear.
+        switch = start + 360*MINUTE
+        down = start + 900*MINUTE
+        up = down + 10*MINUTE
+        changes.append(switch)
+        recoveries.append(up)
+        if mode >= 14:
+            from wake import observations
+            schedule.extend(observations(start))
+        else:
+            schedule.extend((route(switch, 2), route(switch+MINUTE, 3), route(down, 0),
+                             route(up, 1), route(up+MINUTE, 3)))
+    for minute in range(3*1440):
+        start = minute*MINUTE
+        for n in range(10):
+            schedule.append(job(start+SECOND*(2+5*n), "S", minute, 30*MINUTE,
+                                int((minute+n)%97 == 0), n))
+        # Legacy profiles use one shared busy interval. WOR charges each attempt.
+        at = start+3*SECOND
+        if mode < 14:
+            schedule.append(busy(at, at+2*SECOND))
+        for index in range(2):
+            n = (minute*2+index)%10
+            loss = 2 if (minute+n)%199 == 0 else int((minute+n)%37 == 0)
+            schedule.append(job(at, "C", minute, 10*SECOND, loss, n))
+
+    rows, starts, (samples, controls) = run(f"service{mode}-slot{slot}", schedule, 3*DAY, 10, 12, slot, mode)
+    print(samples, controls, flush=True)
+    check(samples["generated"] == 43200 and controls["generated"] == 8640, "Q1")
+    delivered = [(key, when, saved) for key, (status, when, saved, _) in rows.items()
+                 if key[1] == "S" and status == "delivered"]
+    timely = sum(t - (i*MINUTE+(2+5*n)*SECOND) <= MINUTE for (n, _, i), t, _ in delivered)
+    check(1000*len(delivered) >= 999*43200 and 100*timely >= 99*43200, "Q2 samples")
+    check(samples["saved"] > 0 and 100*samples["saved_ok"] >= 99*samples["saved"], "Q2 saved")
+    reliable = (1000*controls["delivered"] >= 985*8640 and 10000*controls["unknown"] <= 75*8640
+          and 100*controls["expired"] <= 8640)
+    if mode == 19:
+        check(not reliable and controls["unknown"] == 274, "expected missed deadlines")
+    else:
+        check(reliable, "Q2 control")
+    if mode in (17,18,19):
+        check(controls["p95"] > 5*SECOND, "expected wake overrun", mode)
+    elif mode == 11:
+        check((controls["p95"],controls["p99"]) == (204,308), "expected slow storage overrun")
+    elif mode == 5:
+        check((controls["p95"], controls["p99"]) == (208,320), "expected H1 overrun")
+    else:
+        check(controls["p95"] <= 5*SECOND and controls["p99"] <= 8*SECOND, "Q3 latency")
+    for (n, kind, i), (status, _, _, effects) in rows.items():
+        if kind == "C":
+            offline = 900 <= i % 1440 < 910
+            lost = (i+n)%199 == 0 or (mode == 19 and (i+n)%37 == 0)
+            expected = "expired" if offline else "unknown" if lost else "delivered"
+            check(status == expected and effects == int(not offline), "control", n, i, status)
+            if offline:
+                check(not starts.get((n, kind, i)), "offline transmission")
+    for when in changes+recoveries:
+        # Every node must deliver fresh data. Do not count historical packets.
+        first = [min((t-when for (n, _, i), t, _ in delivered
+                      if n == node and i*MINUTE >= when and t < when+DAY), default=None)
+                 for node in range(10)]
+        print("fresh", when, first)
+        check(all(t is not None and 0 <= t <= MINUTE for t in first), "Q3 recovery", first)
+    drains = []
+    for up in recoveries:
+        history = [t-up for (_, _, i), t, saved in delivered
+                   if saved and up-10*MINUTE <= i*MINUTE < up]
+        print("recovery", up, len(history), max(history, default=None))
+        check(len(history) == 100, "missing history")
+        drains.append(max(history))
+    if slot == 60:
+        check(drains[0] == 23904, "expected phase collision", drains)
+    else:
+        check(max(drains) <= 5*MINUTE, "Q3 drain", drains)
+    check(not samples["pending"] and not controls["pending"], "Q5 pending")
+    print("timely", timely, "of", 43200)
+    if mode >= 14:
+        from wake import audit
+        audit(mode,rows,starts,changes,recoveries)
+    elif mode >= 8:
+        from storage_budget import account
+        account(mode, rows, starts, samples, controls)
+
+
+if __name__ == "__main__":
+    if "--storage" in sys.argv:
+        for mode in range(8,14):
+            review(mode)
+        raise SystemExit
+    if "--forwarding" in sys.argv:
+        for mode in (4,5,6,7):
+            review(mode)
+        raise SystemExit
+    review(2, 60)  # Negative control, exceeds the five-minute deadline.
+    for mode in (2, 3):
+        review(mode)
