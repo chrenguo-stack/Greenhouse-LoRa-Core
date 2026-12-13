@@ -15,7 +15,9 @@
 
 先读[总体计划 V1.0](docs/N3L_MASTER_PLAN.md)、[当前状态与证据](docs/N3L_CURRENT_STATE.md)和[里程碑退出条件](docs/N3L_MILESTONES.md)。[验收矩阵](docs/N3L_ACCEPTANCE.md)、[风险登记](docs/N3L_RISK_REGISTER.md)及[变更记录](docs/N3L_CHANGELOG.md)用于阶段复审。
 
-本轮交付见 [DESIGN-04 采样字典、认证与兼容报告](docs/DESIGN_04.md)和[后续交接](docs/N3L_DESIGN_05_HANDOFF.md)。[采样端点](include/greenhouse_lora/samples.hpp)按 UTF-8 名称和项数核算认证包长。NS 的 128 字节上限仅用于主机试验。控制使用 [D2 分发器](docs/DESIGN_02.md)，实验控制包可达 150 字节。[恢复账本](docs/DESIGN_03.md)需显式接入，限定 Linux 单写者主机。
+本轮交付见 [DESIGN-05 混合负载及资源预算](docs/DESIGN_05.md)、[逐类结果表](docs/DESIGN_05_results.csv)和[无板评审交接](docs/N3L_DESIGN_06_HANDOFF.md)。构建后用 `ctest --test-dir build -R "^mixed[.]" -V` 复核。Q1～Q5 待签认。
+
+[DESIGN-04 采样合同](docs/DESIGN_04.md)覆盖认证和兼容。[采样端点](include/greenhouse_lora/samples.hpp)按 UTF-8 名称和项数核算认证包长。NS 的 128 字节上限仅用于主机试验。控制使用 [D2 分发器](docs/DESIGN_02.md)，实验控制包可达 150 字节。[恢复账本](docs/DESIGN_03.md)需显式接入，限定 Linux 单写者主机。
 
 ## 历史阶段资料
 

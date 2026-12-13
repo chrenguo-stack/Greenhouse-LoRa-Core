@@ -2,7 +2,12 @@
 
 2026-12-13 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
 
-**M4 已完成 DESIGN-01～04 主机验证。DESIGN-05 尚未启动。** 见[阶段报告](DESIGN_04.md)和[下一项交接](N3L_DESIGN_05_HANDOFF.md)。未合入 main，未验证实板、现场或发布。
+**M4 已完成 DESIGN-01～05 主机交付，DESIGN-06 尚未开始。** 见[混合回放报告](DESIGN_05.md)及[评审交接](N3L_DESIGN_06_HANDOFF.md)。Q1～Q5 待签认。未合入 main，未验证实板、现场或发布。
+
+## 2026-12-13 · DESIGN-05 增量
+
+- main 为 335cf08，#24、#25 开放。独立分支 feature/design-05-mixed-load 和 [PR #26](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/26) 承接 #25 的 50d97f6。[实现 6cf767b](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/6cf767bd4fbb2ceb96bfec309484f5509fa88e23) 的 [cpp 与 model](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49053020257) 成功。最终文档提交另核对[最新检查](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/26/checks)。
+- A6 主机通过，A7 本阶段预算已交付，产品达标仍受阻。9 个边界场景和 9 组矩阵通过。已修复探针中短断连后提前补发的问题。长时试验 11 步时隙组控制 39 条未知、38 条未发过期，详见[逐类结果](DESIGN_05_results.csv)。不得将合成数字用作签认门槛。
 
 ## 2026-12-13 · DESIGN-04 增量
 
@@ -26,10 +31,10 @@
 | M1 | 4/5 | 4.00 | 已有公开范围与架构，Q1～Q5 未签认 |
 | M2 | 14/14 | 10.00 | SIM-01～14 主机证据齐备 |
 | M3 | 5/5 | 15.00 | CORE-01～05 主机分支验证完成 |
-| M4 | 4/6 | 6.67 | 专项评审、分发与认证、时间与恢复、采样兼容主机验证通过 |
+| M4 | 5/6 | 8.33 | 专项评审、分发与认证、时间与恢复、采样兼容、混合负载与资源预算已交付 |
 | M5～M8 | 0/24 个基本工作包 | 0.00 | 公开仓库没有足以判定硬件、产品、系统或现场通过的证据 |
 
-工程覆盖 = 5 × 4/5 + 10 + 15 + 10 × 4/6 ≈ **35.7%**。本次完成 1 个设计子阶段，剩余 2 + 24～39 = **26～41 个子阶段**。本轮外部等待为 GitHub CI，未发生跨日阻塞。尚无稳定吞吐依据，8～19 周情景估算不变，外部等待另计。未改变范围、权重、退出条件、硬件边界或周期，无基线变更。
+工程覆盖 = 5 × 4/5 + 10 + 15 + 10 × 5/6 ≈ **37.3%**。本次完成 1 个设计子阶段，剩余 1 + 24～39 = **25～40 个子阶段**。本轮外部等待为 GitHub CI，未发生跨日阻塞。尚无稳定吞吐依据，8～19 周情景估算不变，外部等待另计。未改变范围、权重、退出条件、硬件边界或周期，无基线变更。
 
 ## 规划时审计快照（DESIGN-02 前）
 
