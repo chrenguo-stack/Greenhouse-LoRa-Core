@@ -105,6 +105,11 @@ struct Replay {
     std::optional<Flight> flight;
 
     unsigned duration(bool control) const {
+        // Modes 4/5: H1 at 9600, 6/7: H1 at 19200. Odd modes double occupancy.
+        if (timed >= 4) {
+            unsigned steps = timed < 6 ? (control ? 32 : 24) : (control ? 28 : 21);
+            return steps * (1 + timed % 2);
+        }
         if (timed >= 2) return (control ? 26 : 24) * (timed - 1);
         return timed ? (control ? 10 : 8) : (control ? 4 : 6);
     }
@@ -179,10 +184,13 @@ struct Replay {
         }
         ++job.attempts;
         auto steps = duration(job.control());
-        max_wire = std::max(max_wire,unsigned(wire.size()));
+        // D2 stays intact in the trusted replay. Charge the actual forwarded length.
+        auto wire_size = unsigned(wire.size());
+        if (timed >= 4 && job.control()) wire_size += experiment::proof_size;
+        max_wire = std::max(max_wire,wire_size);
         std::cout << "S " << job.event.node << ' ' << job.event.kind << ' ' << job.event.id
                   << ' ' << now << ' ' << steps << ' ' << (grant.gateway->value=="A" ? 1 : 2)
-                  << ' ' << job.saved << ' ' << wire.size() << '\n';
+                  << ' ' << job.saved << ' ' << wire_size << '\n';
         flight = Flight{job,now+steps/2,now+steps,grant,std::move(wire)};
     }
 
@@ -243,7 +251,7 @@ struct Replay {
     void run() {
         check(bool(std::cin >> nodes >> until >> capacity >> slot >> timed >> burst) &&
               nodes && nodes <= 19 && capacity && capacity <= 16 && until <= 3*24*60*60*40 &&
-              timed <= 3 && burst && burst <= 16, "bad experiment bounds");
+              timed <= 7 && burst && burst <= 16, "bad experiment bounds");
         for (unsigned i=0; i<nodes; ++i) network.emplace_back(std::make_unique<Node>(i));
         waiting.reserve(nodes*(capacity+2));
         Event e{};

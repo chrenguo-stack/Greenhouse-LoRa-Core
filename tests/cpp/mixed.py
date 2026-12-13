@@ -77,10 +77,13 @@ def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
                 change = next(routes, None)
             check(gateway == active_route, name, line, active_route)
             attempts_by_node[int(n),kind] += 1
-            check(size == (68 if kind == "C" else 128), name, line)
+            control_size = 84 if timed >= 4 else 68
+            check(size == (control_size if kind == "C" else 128), name, line)
             want = ((size+23)//24+2)*(2 if kind == "C" else 1) if timed else (4 if kind == "C" else 6)
             if timed >= 2:
-                want = ((size+23)//24 + (2*size+14)//15)*(2 if kind == "C" else 1)*(timed-1)
+                uart = 48 if timed >= 6 else 24
+                phases = (size+uart-1)//uart + (2*size+14)//15
+                want = phases*(2 if kind == "C" else 1)*(1 + timed%2)
             check(duration == want, name, line)
             if saved and slot:
                 check(now % slot == 0 and now//slot % nodes == int(n), name, line)
