@@ -3,7 +3,9 @@ import sys
 from mixed import DAY, MINUTE, SECOND, busy, check, job, route, run
 
 
-def review(mode, slot=53):
+def review(mode, slot=53, *, nodes=10):
+    check(nodes == 10 or (nodes == 8 and mode in (14,15)), "scale profile")
+    batches = 4320*nodes
     schedule = []
     changes, recoveries = [], []
     for day in range(3):
@@ -22,7 +24,7 @@ def review(mode, slot=53):
                              route(up, 1), route(up+MINUTE, 3)))
     for minute in range(3*1440):
         start = minute*MINUTE
-        for n in range(10):
+        for n in range(nodes):
             schedule.append(job(start+SECOND*(2+5*n), "S", minute, 30*MINUTE,
                                 int((minute+n)%97 == 0), n))
         # Legacy profiles use one shared busy interval. WOR charges each attempt.
@@ -30,17 +32,17 @@ def review(mode, slot=53):
         if mode < 14:
             schedule.append(busy(at, at+2*SECOND))
         for index in range(2):
-            n = (minute*2+index)%10
+            n = (minute*2+index)%nodes
             loss = 2 if (minute+n)%199 == 0 else int((minute+n)%37 == 0)
             schedule.append(job(at, "C", minute, 10*SECOND, loss, n))
 
-    rows, starts, (samples, controls) = run(f"service{mode}-slot{slot}", schedule, 3*DAY, 10, 12, slot, mode)
+    rows, starts, (samples, controls) = run(f"service{mode}-slot{slot}", schedule, 3*DAY, nodes, 12, slot, mode)
     print(samples, controls, flush=True)
-    check(samples["generated"] == 43200 and controls["generated"] == 8640, "Q1")
+    check(samples["generated"] == batches and controls["generated"] == 8640, "Q1")
     delivered = [(key, when, saved) for key, (status, when, saved, _) in rows.items()
                  if key[1] == "S" and status == "delivered"]
     timely = sum(t - (i*MINUTE+(2+5*n)*SECOND) <= MINUTE for (n, _, i), t, _ in delivered)
-    check(1000*len(delivered) >= 999*43200 and 100*timely >= 99*43200, "Q2 samples")
+    check(1000*len(delivered) >= 999*batches and 100*timely >= 99*batches, "Q2 samples")
     check(samples["saved"] > 0 and 100*samples["saved_ok"] >= 99*samples["saved"], "Q2 saved")
     reliable = (1000*controls["delivered"] >= 985*8640 and 10000*controls["unknown"] <= 75*8640
           and 100*controls["expired"] <= 8640)
@@ -68,7 +70,7 @@ def review(mode, slot=53):
         # Every node must deliver fresh data. Do not count historical packets.
         first = [min((t-when for (n, _, i), t, _ in delivered
                       if n == node and i*MINUTE >= when and t < when+DAY), default=None)
-                 for node in range(10)]
+                 for node in range(nodes)]
         print("fresh", when, first)
         check(all(t is not None and 0 <= t <= MINUTE for t in first), "Q3 recovery", first)
     drains = []
@@ -76,17 +78,18 @@ def review(mode, slot=53):
         history = [t-up for (_, _, i), t, saved in delivered
                    if saved and up-10*MINUTE <= i*MINUTE < up]
         print("recovery", up, len(history), max(history, default=None))
-        check(len(history) == 100, "missing history")
+        check(len(history) == 10*nodes, "missing history")
         drains.append(max(history))
     if slot == 60:
         check(drains[0] == 23904, "expected phase collision", drains)
     else:
         check(max(drains) <= 5*MINUTE, "Q3 drain", drains)
     check(not samples["pending"] and not controls["pending"], "Q5 pending")
-    print("timely", timely, "of", 43200)
+    print("timely", timely, "of", batches)
     if mode >= 14:
         from wake import audit
-        audit(mode,rows,starts,changes,recoveries)
+        power = audit(mode,rows,starts,changes,recoveries,nodes)
+        return samples,controls,max(drains),power
     elif mode >= 8:
         from storage_budget import account
         account(mode, rows, starts, samples, controls)

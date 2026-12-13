@@ -90,7 +90,7 @@ def observations(start):
             yield route(t+1,mask)
 
 
-def audit(mode, rows, starts, changes, recoveries):
+def audit(mode, rows, starts, changes, recoveries, nodes):
     from collections import Counter
     period = (20,40,80,20,20)[(mode-14)//2]
     traffic, commits = Counter(), Counter()
@@ -116,10 +116,11 @@ def audit(mode, rows, starts, changes, recoveries):
         delivered = min(end-t for (n,k,i),(result,end,_,_) in rows.items()
                         if k == "S" and i == minute and result == "delivered")
         print("physical to detection / delivery", t, 120 if t in changes else 60, delivered)
-    total = sum(traffic[n,"C"] for n in range(10))
+    total = sum(traffic[n,"C"] for n in range(nodes))
+    power = {}
     for all_nodes in (False,True):
         daily = []
-        for n in range(10):
+        for n in range(nodes):
             s, c = traffic[n,"S"], traffic[n,"C"]
             factor = 1 + mode%2
             ticks = dict(tx=(18*s+12*c)*factor,rx=12*c*factor,
@@ -131,10 +132,12 @@ def audit(mode, rows, starts, changes, recoveries):
             daily.append(sum(watts[k]*t for k,t in ticks.items())/(SECOND*3600*3))
         # Charge a full day of listening checks even when traffic overlaps them.
         penalty = 24*(WATTS["rx"]-WATTS["sleep"])/(period*25)
+        power["all" if all_nodes else "target"] = (max(daily)+5*penalty, sum(daily)+nodes*5*penalty)
         print("energy",mode,"all" if all_nodes else "target",total,max(daily),
               "5ms",max(daily)+5*penalty,"break-even ms",(1-max(daily))/penalty)
         if mode in (14,15,20,21,23):
             check(max(daily)+5*penalty <= 1, "Q4 wake sensitivity")
+    return power
 
 
 if __name__ == "__main__":
