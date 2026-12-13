@@ -79,6 +79,13 @@ if(BUILD_TESTING)
                  "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/mixed.py" $<TARGET_FILE:mixed_replay> ${suite})
     endforeach()
 
+    add_executable(storage_probe tests/cpp/storage_probe.cpp)
+    target_link_libraries(storage_probe PRIVATE greenhouse_lora)
+    target_link_options(storage_probe PRIVATE -Wl,--wrap=write -Wl,--wrap=fsync)
+    add_test(NAME storage.probe COMMAND storage_probe)
+    add_test(NAME storage.replay COMMAND Python3::Interpreter
+             "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/exit_budget.py" $<TARGET_FILE:mixed_replay> --storage)
+
     add_executable(continuity_tests tests/cpp/continuity.cpp)
     target_link_libraries(continuity_tests PRIVATE greenhouse_lora)
     add_test(NAME samples.continuity COMMAND continuity_tests)

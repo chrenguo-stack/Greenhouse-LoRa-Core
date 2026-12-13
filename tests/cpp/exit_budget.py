@@ -39,7 +39,9 @@ def review(mode, slot=53):
     check(samples["saved"] > 0 and 100*samples["saved_ok"] >= 99*samples["saved"], "Q2 saved")
     check(1000*controls["delivered"] >= 985*8640 and 10000*controls["unknown"] <= 75*8640
           and 100*controls["expired"] <= 8640, "Q2 control")
-    if mode == 5:
+    if mode == 11:
+        check(controls["p95"] > 5*SECOND, "expected slow storage overrun")
+    elif mode == 5:
         check((controls["p95"], controls["p99"]) == (208,320), "expected H1 overrun")
     else:
         check(controls["p95"] <= 5*SECOND and controls["p99"] <= 8*SECOND, "Q3 latency")
@@ -73,6 +75,10 @@ def review(mode, slot=53):
 
 
 if __name__ == "__main__":
+    if "--storage" in sys.argv:
+        for mode in (8,9,11,13):
+            review(mode)
+        raise SystemExit
     if "--forwarding" in sys.argv:
         for mode in (4,5,6,7):
             review(mode)
