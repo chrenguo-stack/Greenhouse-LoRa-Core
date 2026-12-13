@@ -90,6 +90,10 @@ if(BUILD_TESTING)
         add_test(NAME recovery.${suite} COMMAND recovery_tests ${suite})
     endforeach()
 
+    add_executable(gateway_tests tests/cpp/gateway.cpp)
+    target_link_libraries(gateway_tests PRIVATE greenhouse_lora)
+    add_test(NAME design.gateway COMMAND gateway_tests)
+
     add_executable(dispatch_tests tests/cpp/dispatch.cpp)
     target_link_libraries(dispatch_tests PRIVATE greenhouse_lora)
     foreach(suite IN ITEMS ownership authentication paths)
