@@ -2,7 +2,13 @@
 
 2026-12-13 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [状态](N3L_CURRENT_STATE.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
 
-当前复审分支 design-06/q11-exit-review。[Q-V1.1 复审](DESIGN_06_Q11_REVIEW.md)锁定 #38，M4 仍暂缓。继续前核对公开仓库、AGENTS.md、工作树、祖先、当前分支最新 SHA 的两项 CI 和状态页。保持公私隔离。
+当前分支 design-02/dual-revocation。[R02 七组分端测试](DESIGN_02_REVOCATION.md)主机通过。核对公开仓库、AGENTS.md、祖先、工作树、最新 SHA 双检查与状态页。保留 2＋8 高负载及公私隔离。仅在控制方可信停发后，旧在途命令最迟 10 秒失效。超时不能证明双方完成撤销。
+
+建议下一项返回 DESIGN-04 处理 R05，先验证接收方提交失败、错批和迟到回执不会误清待发记录。R06、R08 分属原包。各用独立分支与 PR，再交 DESIGN-06 复审。不授权合并、上板或发布。
+
+## 双端撤销前入口
+
+当时复审分支 design-06/q11-exit-review。[Q-V1.1 复审](DESIGN_06_Q11_REVIEW.md)锁定 #38，M4 仍暂缓。继续前核对公开仓库、AGENTS.md、工作树、祖先、当前分支最新 SHA 的两项 CI 和状态页。保持公私隔离。
 
 建议下一步返回 DESIGN-02，先用两个独立账本写出离线撤销的最小验收，再评估现有会话能否满足。后续分别处理 DESIGN-04 可信确认、DESIGN-05 最小反例和 DESIGN-06 板级资料。各包独立分支及 PR，不追加大范围理论扫描。保留 2＋8 高负载，三类节点另列。本记录不授权下一阶段、合并、上板或发布。
 
