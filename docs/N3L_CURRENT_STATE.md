@@ -2,7 +2,13 @@
 
 2026-12-13 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
 
-**M4 / DESIGN-06 已评审，出口暂缓。** [复审证据](DESIGN_06_REVIEW.md) · [首版目标 Q-V1.1](N3L_Q_V1_1.md) · [复审交接](N3L_DESIGN_06_HANDOFF.md)。未合入 main，未进入 M5、固件、台架、现场或发布。
+**M4 / DESIGN-06 已评审，出口暂缓。** [复审证据](DESIGN_06_Q11_REVIEW.md) · [首版目标 Q-V1.1](N3L_Q_V1_1.md) · [复审交接](N3L_DESIGN_06_HANDOFF.md)。未合入 main，未进入 M5、固件、台架、现场或发布。
+
+## 2026-12-13 · DESIGN-06 无板收口复审
+
+- main 335cf08。design-06/q11-exit-review 承接 [#38](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/38) 的 6d055f2（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49124616391)）。CI 面向 main，PR 含累计历史，[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/6d055f2fa84436d0d2b7cf4f826eef502e3c9b0f...design-06/q11-exit-review)只含复审与合成记录。首次合并前另核 R09。
+- [复审](DESIGN_06_Q11_REVIEW.md)维持暂缓。R02 双端撤销、R05 可信清账、R06 迟发与功耗反例、R08 板级资料未关闭。建议先返回 DESIGN-02，验证独立账本下的撤销边界。
+- M1 5/5、M2 14/14、M3 5/5、M4 5/6，工程覆盖 38.3%。复审不重复计分。沿用剩余 25～40 子阶段、8～19 周情景估算，外部等待含 CI。未变更 CR-01。
 
 ## 2026-12-13 · DESIGN-05 分次探测与实测准备
 

@@ -17,7 +17,9 @@
 
 首版按 [Q-V1.1](docs/N3L_Q_V1_1.md) 验收，2 个网关、最多 8 个子节点。10 节点保留为压力对照。
 
-最新见 [DESIGN-05 分次探测与实测准备](docs/DESIGN_05_PROBE_YIELD.md)和[空白记录表](docs/N3L_BENCH_EVENTS.csv)，构建后用 `ctest --test-dir build -R '^probes[.]yield$' -V` 复核。
+最新见 [DESIGN-06 无板收口复审](docs/DESIGN_06_Q11_REVIEW.md)。按 [Q-V1.1](docs/N3L_Q_V1_1.md) 复核后 M4 暂缓，未进入 M5。
+
+前序见 [DESIGN-05 分次探测与实测准备](docs/DESIGN_05_PROBE_YIELD.md)和[空白记录表](docs/N3L_BENCH_EVENTS.csv)，构建后用 `ctest --test-dir build -R '^probes[.]yield$' -V` 复核。
 
 前序见 [DESIGN-05 控制节点与采集节点的负载差异](docs/DESIGN_05_ROLES.md)，构建后用 `ctest --test-dir build -R '^roles[.]' -V` 复核。
 
@@ -31,9 +33,9 @@
 
 前序见 [DESIGN-05 存储与资源预算](docs/DESIGN_05_STORAGE.md)，构建后用 `ctest --test-dir build -R "^storage[.]" -V` 复核。
 
-采样整改见 [DESIGN-04 重启批号与有效包长](docs/DESIGN_04_CONTINUITY.md)。构建后用 `ctest --test-dir build -R "^samples[.]" -V` 复核。[DESIGN-06 复审](docs/DESIGN_06_REVIEW.md)仍暂缓。原传输对照见 [DESIGN-05 转发开销](docs/DESIGN_05_FORWARDING.md)。来源整改见 [DESIGN-02 网关来源证明](docs/DESIGN_02_GATEWAY.md)。严格模式仅用于主机验证。
+采样整改见 [DESIGN-04 重启批号与有效包长](docs/DESIGN_04_CONTINUITY.md)。构建后用 `ctest --test-dir build -R "^samples[.]" -V` 复核。[历史 DESIGN-06 复审](docs/DESIGN_06_REVIEW.md)仍暂缓。原传输对照见 [DESIGN-05 转发开销](docs/DESIGN_05_FORWARDING.md)。来源整改见 [DESIGN-02 网关来源证明](docs/DESIGN_02_GATEWAY.md)。严格模式仅用于主机验证。
 
-上轮见 [DESIGN-06 无板出口评审](docs/DESIGN_06.md)、[首版目标](docs/N3L_Q_V1.md)及[台架资料审查](docs/N3L_BENCH_REVIEW.md)。M4 暂缓，未启动 M5。构建后用 `ctest --test-dir build -R "^exit[.]" -V` 复核。
+上轮见 [DESIGN-06 无板出口评审](docs/DESIGN_06.md)、[原首版目标](docs/N3L_Q_V1.md)及[台架资料审查](docs/N3L_BENCH_REVIEW.md)。M4 暂缓，未启动 M5。构建后用 `ctest --test-dir build -R "^exit[.]" -V` 复核。
 
 [DESIGN-04 采样合同](docs/DESIGN_04.md)覆盖认证和兼容。[采样端点](include/greenhouse_lora/samples.hpp)按 UTF-8 名称和项数核算认证包长。NS 的 128 字节上限仅用于主机试验。控制使用 [D2 分发器](docs/DESIGN_02.md)，实验控制包可达 150 字节。[恢复账本](docs/DESIGN_03.md)需显式接入，限定 Linux 单写者主机。
 

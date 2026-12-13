@@ -2,7 +2,13 @@
 
 2026-12-13 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [状态](N3L_CURRENT_STATE.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
 
-当前候选为 design-05/probe-yield。核对公开仓库、AGENTS.md、工作树、祖先、最新提交双检查及状态页。项目负责人确认三类负载，优先实证。下一项建议在 DESIGN-06 独立分支和 PR 归并 R02、R05、R06、R08 现状，区分仍需无板处置的缺口和实板测量项，复核 [A8](N3L_BENCH_REVIEW.md) 与[最小实测顺序](DESIGN_05_PROBE_YIELD.md)。不继续扫描理论组合。保留 Q-V1.1、全唤醒超线与 64.45 秒反例。出口仍暂缓，实板、固件、合并、发布和部署均未授权。
+当前复审分支 design-06/q11-exit-review。[Q-V1.1 复审](DESIGN_06_Q11_REVIEW.md)锁定 #38，M4 仍暂缓。继续前核对公开仓库、AGENTS.md、工作树、祖先、当前分支最新 SHA 的两项 CI 和状态页。保持公私隔离。
+
+建议下一步返回 DESIGN-02，先用两个独立账本写出离线撤销的最小验收，再评估现有会话能否满足。后续分别处理 DESIGN-04 可信确认、DESIGN-05 最小反例和 DESIGN-06 板级资料。各包独立分支及 PR，不追加大范围理论扫描。保留 2＋8 高负载，三类节点另列。本记录不授权下一阶段、合并、上板或发布。
+
+## 本次收口复审前入口
+
+当时候选为 design-05/probe-yield。核对公开仓库、AGENTS.md、工作树、祖先、最新提交双检查及状态页。项目负责人确认三类负载，优先实证。下一项建议在 DESIGN-06 独立分支和 PR 归并 R02、R05、R06、R08 现状，区分仍需无板处置的缺口和实板测量项，复核 [A8](N3L_BENCH_REVIEW.md) 与[最小实测顺序](DESIGN_05_PROBE_YIELD.md)。不继续扫描理论组合。保留 Q-V1.1、全唤醒超线与 64.45 秒反例。出口仍暂缓，实板、固件、合并、发布和部署均未授权。
 
 ## 分次探测前入口
 
