@@ -4,6 +4,11 @@
 
 **M4 / DESIGN-06 已评审，出口暂缓。** [复审证据](DESIGN_06_REVIEW.md) · [首版目标](N3L_Q_V1.md) · [复审交接](N3L_DESIGN_06_HANDOFF.md)。未合入 main，未进入 M5、固件、台架、现场或发布。
 
+## 2026-12-13 · DESIGN-04 整改
+
+- main 335cf08。fix/design-04-sample-continuity 承接 [#30](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/30) 的 1b92e2e（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49088193068)）。[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/1b92e2e3408bdb5c8a4843158edbced1f79e8f93...fix/design-04-sample-continuity)仅改主机库、测试和文档。未合入 main。
+- [A5 主机复核](DESIGN_04_CONTINUITY.md)完成批号、补发、接收去重及四档容量检查。控制账本和采样目录隔离。R05 保留适配和迁移，建议下一项回 DESIGN-05 核对 R06 存储代价。R02、R08 仍开放。原工作包整改不加分，M4 5/6、总体 38.3%，剩余 25～40 个子阶段，8～19 周情景估算不变，CI 等待另计。
+
 ## 2026-12-13 · DESIGN-06 复审
 
 review/design-06-gateway-followup 承接 [#29](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/29) 的 7759d53，[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49087915114)。[A1～A8 复审](DESIGN_06_REVIEW.md)验证在途撤销未误确认。R02、R05、R06 及 R08 仍有未关闭部分，下一项为 DESIGN-04 的 R05。两项原包整改和本次复审均不新增分值，M4 5/6，工程覆盖 38.3%，剩余 25～40 个子阶段，8～19 周情景估算不变。外部等待为 CI，设备与现场排期另计。

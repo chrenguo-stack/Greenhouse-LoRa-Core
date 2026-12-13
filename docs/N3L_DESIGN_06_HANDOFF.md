@@ -2,7 +2,11 @@
 
 2026-12-13 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [状态](N3L_CURRENT_STATE.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
 
-当前见 [DESIGN-06 复审](DESIGN_06_REVIEW.md)。候选为 review/design-06-gateway-followup 的最新双检查成功提交。先核对公开仓库、工作树、祖先和检查结果，再独立分支与 PR 返回 DESIGN-04 处理 R05。保留 Q-V1.0 和反例，其他风险按复审表处理。未准入 M5。
+当前以 fix/design-04-sample-continuity 最新双检查成功提交为候选。先核对公开仓库、工作树、祖先、[采样整改](DESIGN_04_CONTINUITY.md)及状态页。R05 主机部分通过，真实适配和迁移未测。下一项建议在 DESIGN-05 独立分支与 PR 复核 R06，把采样入队、接收、确认及原控制账本写入等待分别计入 Q-V1.0。保持原 9600 反例与 19200 候选。R02 双端撤销和 R08 资料仍待复审。不得清空 S1 或 R1，未进入 M5。
+
+## 上轮入口
+
+当时见 [DESIGN-06 复审](DESIGN_06_REVIEW.md)。候选为 review/design-06-gateway-followup 的最新双检查成功提交。先核对公开仓库、工作树、祖先和检查结果，再独立分支与 PR 返回 DESIGN-04 处理 R05。保留 Q-V1.0 和反例，其他风险按复审表处理。未准入 M5。
 
 ## 初评与首轮整改记录
 
