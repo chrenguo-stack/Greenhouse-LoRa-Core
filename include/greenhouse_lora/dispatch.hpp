@@ -18,6 +18,18 @@ struct Config {
     Stream requests, receipts;
 };
 
+// Provisioning authority only. Gateways receive one derived key per direction.
+using ForwardKey = std::array<unsigned char, 32>;
+struct GatewayTrust {
+    ForwardKey root;
+    std::array<GatewayId, 2> gateways;
+};
+inline constexpr std::size_t proof_size = 16;
+[[nodiscard]] std::optional<ForwardKey> issue_forward_key(
+    const GatewayTrust&, const Config&, const GatewayId&, v1::Kind);
+[[nodiscard]] std::optional<std::string> forward_packet(
+    const ForwardKey&, const Notice&, v1::Kind, std::string_view d2);
+
 struct Packet {
     std::string bytes;
     bool over_budget;
@@ -29,6 +41,8 @@ class Dispatcher final {
 public:
     Dispatcher(Config config, std::size_t capacity, Executor::Effect effect,
                std::shared_ptr<Recovery> recovery = {});
+    // Strict profile: persistent generation, mandatory proof on every receive.
+    Dispatcher(Config, std::size_t, Executor::Effect, std::shared_ptr<Recovery>, GatewayTrust);
     Dispatcher(const Dispatcher&) = delete;
     Dispatcher& operator=(const Dispatcher&) = delete;
 
@@ -44,6 +58,7 @@ public:
     void revoke() noexcept { revoked_ = true; }
 
 private:
+    bool revoked() const noexcept;
     Config config_;
     std::size_t capacity_;
     MemoryJournal journal_;
@@ -57,6 +72,7 @@ private:
     };
     std::map<CommandId, Entry> pending_;
     std::optional<CommandId> highest_;
+    std::optional<GatewayTrust> trust_;
     bool revoked_ = false;
 };
 } // namespace greenhouse_lora::experiment

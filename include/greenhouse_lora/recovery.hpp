@@ -33,6 +33,9 @@ public:
     [[nodiscard]] std::optional<PathVersion> next_path();
     // Returns first value of a committed block. Never reclaim an unused tail.
     [[nodiscard]] std::optional<std::uint32_t> reserve(Counter, std::uint32_t count);
+    // Consume only the exact next session, never burn a successor on stale provisioning.
+    [[nodiscard]] bool claim_session(Session expected);
+    [[nodiscard]] bool latest_session(Session) const noexcept;
     [[nodiscard]] std::optional<Record> lookup(CommandId) const;
     [[nodiscard]] Decision accept(const Command&, std::optional<Time>, const Executor::Effect&,
                                   const Checkpoint& checkpoint = {});

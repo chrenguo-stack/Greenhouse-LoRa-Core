@@ -32,8 +32,21 @@ int main() {
     auto effect = [&](const Command&){ ++effects; };
     using K = v1::Kind;
     auto old_key = issue_forward_key(trust,config(1),a,K::request).value();
+    // Python stdlib HMAC vector, deliberately opaque minimum-size D2 input.
+    auto opaque = "D2" + std::string(59, '\0');
+    Notice grant{node,BootId{1},PathVersion{1},a};
+    auto vector = forward_packet(old_key,grant,K::request,opaque).value();
+    CHECK(vector.substr(opaque.size()) == std::string("\xff\xa7\x57\x11\xb5\x06\x71\x42\x8e\xc1\xbd\xaf\x4e\xc6\xa8\xbf",16));
+    CHECK(!forward_packet(old_key,grant,K::request,opaque+"x"+std::string(89,'x')));
     std::string old_packet;
     reject([&]{ Dispatcher d(config(1),2,effect,nullptr,trust); });
+    {
+        auto full = std::make_shared<Recovery>(std::filesystem::path(tmp.name)/"full",
+            Scope{3,4,node,8},Open::install);
+        CHECK(full->reserve(Counter::session,UINT32_MAX-1) == 1);
+        Dispatcher last(config(UINT32_MAX),2,effect,full,trust);
+        reject([&]{ Dispatcher wrapped(config(1),2,effect,full,trust); });
+    }
     for (unsigned gen : {1,2}) {
         auto store = std::make_shared<Recovery>(std::filesystem::path(tmp.name)/"state",
             Scope{3,4,node,8},gen == 1 ? Open::install : Open::resume);
@@ -56,10 +69,17 @@ int main() {
             return forward_packet(k,r.state(),kind,p).value();
         };
         auto receive = [&](const std::string& p) {
-            return d.receive(r,a,K::request,p,Time{6,0});
+            return d.receive(r,a,K::request,p,Time{gen == 1 ? 6u : 9u,0});
         };
         auto packet = wrap(key(a,K::request),K::request,raw);
-        CHECK(packet.size() == raw.size()+16);
+        CHECK(raw.size() == 68 && packet.size() == 84);
+        for (unsigned size : {128,129,166}) {
+            auto large = cmd;
+            large.payload.append(size-84,'x');
+            auto part = d.seal({Session{gen},Sequence{size},Attempt{1},large,{}},r.state()).value();
+            CHECK(part.over_budget == (size > 128));
+            CHECK(wrap(key(a,K::request),K::request,part.bytes).size() == size);
+        }
         CHECK(receive(raw).action == "source");
         CHECK(receive(wrap(key(b,K::request),K::request,raw)).action == "source");
         CHECK(receive(wrap(key(a,K::receipt),K::request,raw)).action == "source");
@@ -80,30 +100,35 @@ int main() {
             CHECK(receive(wrap(old_key,K::request,raw)).action == "source");
         } else old_packet = packet;
         CHECK(effects == gen-1);
-        step(6);
+        step(gen == 1 ? 6 : 9);
         auto result = receive(packet);
         CHECK(result.action == (gen == 1 ? "execute" : "cached"));
         CHECK(result.executed == WireTime{6} && effects == 1);
         CHECK(receive(packet).frame == v1::Result::duplicate);
         auto ack = d.seal({Session{gen},Sequence{0},Attempt{1},cmd,WireTime{6}},r.state()).value();
         auto reply = wrap(key(a,K::receipt),K::receipt,ack.bytes);
-        step(7);
+        step(gen == 1 ? 7 : 10);
         CHECK(d.receive(r,a,K::receipt,ack.bytes).action == "source");
         CHECK(d.outcome(CommandId{1}) == Outcome::pending);
         CHECK(d.receive(r,a,K::receipt,reply).action == "confirmed");
-        step(8,{{a,2,{}}});
-        CHECK(d.receive(r,b,K::request,packet,Time{8,0}).action == "source");
+        step(gen == 1 ? 8 : 11,{{a,2,{}}});
+        CHECK(d.receive(r,b,K::request,packet,Time{gen == 1 ? 8u : 11u,0}).action == "source");
         auto fresh = d.seal({Session{gen},Sequence{1000},Attempt{1},cmd,{}},r.state()).value();
         auto via_b = wrap(key(b,K::request),K::request,fresh.bytes);
-        CHECK(d.receive(r,b,K::request,via_b,Time{8,0}).action == "cached");
+        CHECK(d.receive(r,b,K::request,via_b,Time{gen == 1 ? 8u : 11u,0}).action == "cached");
+        if (gen == 2) {
+            Dispatcher newer(config(3),2,effect,store,trust);
+            CHECK(d.receive(r,b,K::request,via_b,Time{11,0}).action == "revoked");
+            CHECK(!d.seal({Session{gen},Sequence{1001},Attempt{1},cmd,{}},r.state()));
+        }
         d.revoke();
         CHECK(!d.rotate(config(gen+1)));
-        CHECK(d.receive(r,b,K::request,via_b,Time{8,0}).action == "revoked");
+        CHECK(d.receive(r,b,K::request,via_b,Time{gen == 1 ? 8u : 11u,0}).action == "revoked");
         CHECK(!d.seal({Session{gen},Sequence{1001},Attempt{1},cmd,{}},r.state()));
         CHECK(effects == 1);
         if (gen == 2) {
             store->write_limit(0);
-            reject([&]{ Dispatcher invalid(config(3),2,effect,store,trust); });
+            reject([&]{ Dispatcher invalid(config(4),2,effect,store,trust); });
             CHECK(!store->ready());
         }
     }

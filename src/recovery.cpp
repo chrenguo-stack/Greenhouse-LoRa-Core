@@ -190,6 +190,16 @@ std::optional<std::uint32_t> Recovery::reserve(Counter key, std::uint32_t count)
     return static_cast<std::uint32_t>(first);
 }
 
+bool Recovery::claim_session(Session expected) {
+    return next_[static_cast<std::size_t>(Counter::session)] == std::uint32_t(expected) &&
+           reserve(Counter::session, 1).has_value();
+}
+
+bool Recovery::latest_session(Session s) const noexcept {
+    return s != Session{0} && ready() &&
+           next_[static_cast<std::size_t>(Counter::session)] == std::uint64_t(s) + 1;
+}
+
 std::optional<Record> Recovery::lookup(CommandId id) const {
     require(!isolated_);
     auto it = records_.find(id);

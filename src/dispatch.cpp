@@ -1,5 +1,6 @@
 #include <greenhouse_lora/dispatch.hpp>
 #include "aead.hpp"
+#include <openssl/crypto.h>
 #include <memory>
 #include <stdexcept>
 #include <utility>
@@ -66,9 +67,66 @@ Dispatcher::Dispatcher(Config config, std::size_t capacity, Executor::Effect eff
         throw std::invalid_argument("missing registered session");
 }
 
+std::optional<ForwardKey> issue_forward_key(const GatewayTrust& trust, const Config& c,
+                                            const GatewayId& id, v1::Kind kind) {
+    const auto& a = trust.gateways[0].value;
+    const auto& b = trust.gateways[1].value;
+    if (a.empty() || b.empty() || a.size() > 32 || b.size() > 32 || a == b ||
+        (id.value != a && id.value != b) || c.node.value.empty() || c.node.value.size() > 32 ||
+        trust.root == c.root || (kind != v1::Kind::request && kind != v1::Kind::receipt))
+        return {};
+    std::string context = "N3L-H1-key";
+    append(context, c.domain);
+    append(context, c.controller);
+    append(context, c.generation);
+    context.push_back(static_cast<char>(kind));
+    context.push_back(static_cast<char>(c.node.value.size()));
+    context += c.node.value;
+    context.push_back(static_cast<char>(id.value.size()));
+    context += id.value;
+    return crypto::mac(trust.root, context);
+}
+
+std::optional<std::string> forward_packet(const ForwardKey& key, const Notice& path,
+                                          v1::Kind kind, std::string_view d2) {
+    if (!path.gateway || path.gateway->value.empty() || path.gateway->value.size() > 32 ||
+        path.node.value.empty() || path.node.value.size() > 32 ||
+        (kind != v1::Kind::request && kind != v1::Kind::receipt) ||
+        d2.size() < v1::min_length + overhead || d2.size() > v1::max_length + overhead ||
+        d2.substr(0,2) != "D2") return {};
+    std::string input = "N3L-H1-frame";
+    input.push_back(static_cast<char>(kind));
+    append(input, std::uint64_t(path.boot), 8);
+    append(input, std::uint64_t(path.version), 8);
+    input.push_back(static_cast<char>(path.node.value.size()));
+    input += path.node.value;
+    input.push_back(static_cast<char>(path.gateway->value.size()));
+    input += path.gateway->value;
+    input += d2;
+    auto tag = crypto::mac(key, input);
+    if (!tag) return {};
+    return std::string(d2).append(reinterpret_cast<const char*>(tag->data()), proof_size);
+}
+
+Dispatcher::Dispatcher(Config c, std::size_t capacity, Executor::Effect effect,
+                       std::shared_ptr<Recovery> recovery, GatewayTrust trust)
+    : Dispatcher(std::move(c), capacity, std::move(effect), std::move(recovery)) {
+    // The existing journal commits the next floor before the first packet.
+    if (!recovery_ || config_.requests.session != Session{config_.generation} ||
+        config_.receipts.session != Session{config_.generation} ||
+        !issue_forward_key(trust, config_, trust.gateways[0], v1::Kind::request) ||
+        !recovery_->claim_session(config_.requests.session))
+        throw std::invalid_argument("invalid or unavailable gateway grant");
+    trust_ = std::move(trust);
+}
+
+bool Dispatcher::revoked() const noexcept {
+    return revoked_ || (trust_ && !recovery_->latest_session(config_.requests.session));
+}
+
 Status Dispatcher::add(const Command& command, std::uint32_t timeout, Retry retry) {
     if (recovery_ && !recovery_->ready()) return Status::storage_error;
-    if (revoked_ || command.key.node.value != config_.node.value || !timeout ||
+    if (revoked() || command.key.node.value != config_.node.value || !timeout ||
         retry.max_retries == UINT16_MAX || validate(command) != Status::ok)
         return Status::invalid_argument;
     auto id = command.key.number;
@@ -93,7 +151,7 @@ std::optional<Outcome> Dispatcher::outcome(CommandId id) const {
 }
 
 bool Dispatcher::rotate(Config replacement) {
-    if (replacement.node.value != config_.node.value ||
+    if (trust_ || replacement.node.value != config_.node.value ||
         replacement.domain != config_.domain || replacement.controller != config_.controller ||
         replacement.generation <= config_.generation ||
         replacement.requests.session <= config_.requests.session ||
@@ -112,7 +170,7 @@ std::optional<Packet> Dispatcher::poll(CommandId id, const Router& router, Seque
         return {};
     auto path = router.state();
     const auto& stream = config_.requests;
-    if (revoked_ || !stream.next || seq < *stream.next || !usable(config_, path) ||
+    if (revoked() || !stream.next || seq < *stream.next || !usable(config_, path) ||
         (recovery_ && (!recovery_->ready() || recovery_->boot() != path.boot)))
         path.gateway.reset();
     auto& entry = it->second;
@@ -126,7 +184,7 @@ std::optional<Packet> Dispatcher::poll(CommandId id, const Router& router, Seque
 std::optional<Packet> Dispatcher::seal(const v1::Frame& f, const Notice& path) {
     auto& stream = f.kind() == v1::Kind::request ? config_.requests : config_.receipts;
     if (recovery_ && (!recovery_->ready() || recovery_->boot() != path.boot)) return {};
-    if (revoked_ || !usable(config_, path) || f.command.key.node.value != config_.node.value ||
+    if (revoked() || !usable(config_, path) || f.command.key.node.value != config_.node.value ||
         f.session != stream.session || !stream.next || f.sequence < *stream.next) return {};
     std::string raw;
     if (v1::encode(f, raw) != v1::Result::ok) return {};
@@ -139,16 +197,31 @@ std::optional<Packet> Dispatcher::seal(const v1::Frame& f, const Notice& path) {
     append(header, seq);
     auto body = crypt(config_, path, f.kind(), stream.session, header, raw, true);
     if (!body) return {};
-    return Packet{header + *body, raw.size() + overhead > v1::max_length};
+    return Packet{header + *body, raw.size() + overhead + (trust_ ? proof_size : 0) > v1::max_length};
 }
 
 Decision Dispatcher::receive(const Router& router, const GatewayId& source,
                              v1::Kind expected, std::string_view packet,
                              std::optional<Time> trusted_time) {
+    if (trust_) {
+        if (!recovery_->ready()) return {"storage_error"};
+        if (revoked()) return {"revoked"};
+        const auto& path = router.state();
+        if (!path.gateway || path.gateway->value != source.value || packet.size() < proof_size)
+            return {"source"};
+        auto key = issue_forward_key(*trust_, config_, source, expected);
+        if (!key) return {"source"};
+        auto body = packet.substr(0, packet.size() - proof_size);
+        auto verified = forward_packet(*key, path, expected, body);
+        if (!verified || CRYPTO_memcmp(verified->data() + body.size(),
+                                       packet.data() + body.size(), proof_size) != 0)
+            return {"source"};
+        packet = body;
+    }
     if (packet.size() < v1::min_length + overhead || packet.size() > v1::max_length + overhead ||
         packet.substr(0, 2) != "D2" ||
         (expected != v1::Kind::request && expected != v1::Kind::receipt)) return {"format"};
-    if (revoked_) return {"revoked"};
+    if (revoked()) return {"revoked"};
     if (recovery_ && !recovery_->ready()) return {"storage_error"};
     const auto& path = router.state();
     if (!router.now() || !usable(config_, path) ||
