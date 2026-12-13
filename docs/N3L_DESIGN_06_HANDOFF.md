@@ -2,7 +2,11 @@
 
 2026-12-13 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [状态](N3L_CURRENT_STATE.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
 
-当前以 fix/design-04-sample-continuity 最新双检查成功提交为候选。先核对公开仓库、工作树、祖先、[采样整改](DESIGN_04_CONTINUITY.md)及状态页。R05 主机部分通过，真实适配和迁移未测。下一项建议在 DESIGN-05 独立分支与 PR 复核 R06，把采样入队、接收、确认及原控制账本写入等待分别计入 Q-V1.0。保持原 9600 反例与 19200 候选。R02 双端撤销和 R08 资料仍待复审。不得清空 S1 或 R1，未进入 M5。
+当前以 fix/design-05-storage-budget 的最新双检查成功提交为候选。先核对 AGENTS.md、公开仓库、工作树、祖先、[存储复核](DESIGN_05_STORAGE.md)与状态页。建议在 DESIGN-05 另开分支与 PR，保留 19200 超时反例与 38400 候选，补查全唤醒、定向唤醒与故障发现等待。原 R02 双端撤销、R05 适配迁移、R06 设备余量与 R08 资料仍需按各自出口处理。不得降低门槛、清账、合并或进入 M5。
+
+## 存储整改前入口
+
+当时以 fix/design-04-sample-continuity 最新双检查成功提交为候选。先核对公开仓库、工作树、祖先、[采样整改](DESIGN_04_CONTINUITY.md)及状态页。R05 主机部分通过，真实适配和迁移未测。下一项建议在 DESIGN-05 独立分支与 PR 复核 R06，把采样入队、接收、确认及原控制账本写入等待分别计入 Q-V1.0。保持原 9600 反例与 19200 候选。R02 双端撤销和 R08 资料仍待复审。不得清空 S1 或 R1，未进入 M5。
 
 ## 上轮入口
 
