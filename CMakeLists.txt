@@ -101,6 +101,9 @@ if(BUILD_TESTING)
     add_test(NAME roles.load COMMAND Python3::Interpreter
              "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/roles.py" $<TARGET_FILE:mixed_replay>)
 
+    add_test(NAME probes.yield COMMAND Python3::Interpreter
+             "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/probe_yield.py" $<TARGET_FILE:mixed_replay>)
+
     add_executable(continuity_tests tests/cpp/continuity.cpp)
     target_link_libraries(continuity_tests PRIVATE greenhouse_lora)
     add_test(NAME samples.continuity COMMAND continuity_tests)
