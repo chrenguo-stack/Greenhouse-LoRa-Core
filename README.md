@@ -15,7 +15,7 @@
 
 先读[总体计划 V1.0](docs/N3L_MASTER_PLAN.md)、[当前状态与证据](docs/N3L_CURRENT_STATE.md)和[里程碑退出条件](docs/N3L_MILESTONES.md)。[验收矩阵](docs/N3L_ACCEPTANCE.md)、[风险登记](docs/N3L_RISK_REGISTER.md)及[变更记录](docs/N3L_CHANGELOG.md)用于阶段复审。
 
-最新整改见 [DESIGN-02 网关来源证明](docs/DESIGN_02_GATEWAY.md)。严格模式仅用于主机验证。
+最新预算见 [DESIGN-05 转发开销](docs/DESIGN_05_FORWARDING.md)。来源整改见 [DESIGN-02 网关来源证明](docs/DESIGN_02_GATEWAY.md)。严格模式仅用于主机验证。
 
 上轮见 [DESIGN-06 无板出口评审](docs/DESIGN_06.md)、[首版目标](docs/N3L_Q_V1.md)及[台架资料审查](docs/N3L_BENCH_REVIEW.md)。M4 暂缓，未启动 M5。构建后用 `ctest --test-dir build -R "^exit[.]" -V` 复核。
 
