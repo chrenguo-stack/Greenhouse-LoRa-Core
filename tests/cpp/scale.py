@@ -22,6 +22,12 @@ def compare(mode):
         check(small[2][policy][1] < large[2][policy][1], "fleet energy")
 
 
+def same_work():
+    _,c,_,power = review(15,nodes=8,keep_targets=True)
+    check(c["generated"] == 6912 and c["expired"] == 48, "removed nodes only")
+    print("same workload",c["delivered"],c["unknown"],power)
+
+
 def contention():
     for precheck,both,size in [(False,True,84),(False,False,84),
                                (True,False,84),(True,False,128)]:
@@ -41,5 +47,6 @@ def contention():
 
 if __name__ == "__main__":
     contention()
+    same_work()
     for mode in (14,15):
         compare(mode)
