@@ -35,7 +35,7 @@ def busy(t, end):
 
 def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
         local=(), burst=2, sampled=None):
-    events = sorted(events, key=lambda e: (e[0], "PBCS".index(e[1]), e[2], e[3]))
+    events = sorted(events, key=lambda e: (e[0], "FPBCS".index(e[1]), e[2], e[3]))
     issued = {}
     for event in events:
         t, k, n, i, life, lost = event
@@ -56,10 +56,53 @@ def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
     stats = None
     attempts_by_node = Counter()
     active_route = 1
-    routes = iter((e[0],e[3]) for e in events if e[1] == "P")
+    def observations():
+        misses = [0,0]
+        valid = 3
+        # Initial discovery began five ticks before the workload.
+        last = [-5,-5]
+        probes = [(e[0],e[3]) for e in events if e[1] == "P"]
+        for t, mask in probes + [(end+1,None)]:
+            if timed < 14:
+                if mask is not None:
+                    yield t, mask
+                continue
+            for expiry in sorted({v+125*SECOND for v in last if v is not None}):
+                if expiry >= t:
+                    break
+                for n in (0,1):
+                    if last[n] == expiry-125*SECOND:
+                        valid &= ~(1 << n)
+                        last[n] = None
+                yield expiry, valid
+            if mask is None:
+                break
+            for n in (0,1):
+                bit = 1 << n
+                if mask & bit:
+                    misses[n] = 0
+                    last[n] = t
+                    valid |= bit
+                else:
+                    misses[n] += 1
+                    if last[n] is not None and t-last[n] >= 125*SECOND:
+                        last[n] = None
+                    if misses[n] >= 2 or last[n] is None:
+                        valid &= ~bit
+            yield t, valid
+
+    routes = observations()
     change = next(routes, None)
     for line in data.splitlines():
         fields = line.split()
+        if fields[0] == "G":
+            check(timed >= 14 and change and change[0] == int(fields[1]), "probe time", line)
+            mask = change[1]
+            if not (mask & active_route):
+                active_route = mask & -mask
+            check(int(fields[2]) == active_route, "wrong grant", line)
+            change = next(routes, None)
+            continue
         if fields[0] == "M":
             stats = list(map(int, fields[1:]))
             continue
@@ -70,7 +113,7 @@ def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
         if op == "S":
             now, duration, gateway, saved, size = map(int, values)
             check(free <= now < t+life and t <= now and gateway in (1, 2), name, key, line, free)
-            while change and change[0] <= now:
+            while timed < 14 and change and change[0] <= now:
                 mask = change[1]
                 if not (mask & active_route):
                     active_route = mask & -mask
@@ -82,7 +125,8 @@ def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
             want = ((size+23)//24+2)*(2 if kind == "C" else 1) if timed else (4 if kind == "C" else 6)
             if timed >= 2:
                 uart = 96 if timed >= 12 else 48 if timed >= 6 else 24
-                phases = (size+uart-1)//uart + (2*size+14)//15
+                prefix = 3 if timed >= 14 else 0
+                phases = (size+prefix+uart-1)//uart + (2*size+14)//15
                 want = phases*(2 if kind == "C" else 1)*(1 + timed%2)
             if timed >= 8:
                 delay = 1 if timed in (8,9) else 2
@@ -91,7 +135,10 @@ def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
                     check(now >= t+delay, name, "uncommitted sample", key)
                     want += 2*delay if prior >= lost else 0
                 else:
-                    want += delay if prior else 3*delay
+                    if timed >= 14:
+                        want += 3*delay + (20,40,80)[(timed-14)//2]
+                    else:
+                        want += delay if prior else 3*delay
             check(duration == want, name, line)
             if saved and slot:
                 check(now % slot == 0 and now//slot % nodes == int(n), name, line)
@@ -122,6 +169,7 @@ def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
         if outcome == "expired":
             check(when == t+life, name, line)
         rows[key] = (outcome, when, saved, effects)
+    check(timed < 14 or change is None, "unprocessed probe")
     check(rows.keys() == issued.keys() and stats, name, "missing", list(issued.keys()-rows.keys())[:1])
     check(occupied <= end, name, occupied)
     # Reconstruct occupancy independently from intervals [admission, disposition).

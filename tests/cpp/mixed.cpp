@@ -15,6 +15,7 @@ using namespace greenhouse_lora;
 using experiment::Dispatcher;
 namespace {
 using Time = std::uint32_t;
+constexpr Time probe_ttl = 5000;
 constexpr Time origin = 5; // Complete discovery before workload tick zero.
 const GatewayId A{"A"}, B{"B"};
 void check(bool ok, const char* what) {
@@ -57,9 +58,9 @@ struct Node {
     sample::Provision provision() const {
         return {3,4,5,name,{},Session{7},Sequence{0},0};
     }
-    explicit Node(unsigned index)
+    explicit Node(unsigned index, bool monitored)
         : name{"n" + std::to_string(index + 100).substr(1)},
-          router(name, BootId{1}, Tick{0}, RoutingConfig{5,100000000,1}),
+          router(name, BootId{1}, Tick{0}, monitored ? RoutingConfig{5,probe_ttl,2} : RoutingConfig{5,100000000,1}),
           controls({3,4,5,name,{},{Session{1},Sequence{0}},{Session{2},Sequence{0}}},
                    64, [this](const Command& c) {
                        check(executing && executing->key() == c.key.number &&
@@ -98,7 +99,7 @@ sample::Batch batch(const Job& job) {
 
 struct Replay {
     unsigned nodes, until, capacity, slot, timed, burst;
-    unsigned streak = 0, links = 3, peak_total = 0, max_wire = 0;
+    unsigned streak = 0, links = 3, physical = 3, peak_total = 0, max_wire = 0;
     Time now = 0, busy_until = 0;
     std::vector<std::unique_ptr<Node>> network;
     std::vector<Job> waiting;
@@ -106,6 +107,11 @@ struct Replay {
 
     // Modes 8/9 add one tick per commit, 10/11 and 12/13 add two.
     unsigned storage() const { return timed < 8 ? 0 : timed < 10 ? 1 : 2; }
+
+    unsigned wake() const {
+        // One downlink preamble per attempt, never shared between target addresses.
+        return timed < 14 ? 0 : 20u << ((timed-14)/2);
+    }
 
     unsigned duration(bool control) const {
         if (timed >= 12) return (control ? 26 : 20) * (1 + timed % 2); // 38400
@@ -146,7 +152,7 @@ struct Replay {
             waiting.erase(victim);
         }
         if (k) {
-            check(n.controls.add(n.command(job), duration(true)+3*storage(), Retry{1,1}) == Status::ok,
+            check(n.controls.add(n.command(job), duration(true)+wake()+3*storage(), Retry{1,1}) == Status::ok,
                   "control admission");
         } else {
             job.saved = !links;
@@ -195,8 +201,11 @@ struct Replay {
         if (job.control()) {
             // First execution has a durable clock and prepare before the effect,
             // then a result. A cached retry commits only the clock.
-            middle += (job.attempts == 1 ? 2 : 1) * storage();
-            steps += (job.attempts == 1 ? 3 : 1) * storage();
+            // Reserve a full first execution on retry if the first request may
+            // have been physically lost. Do not shorten the slot on a cache hit.
+            const bool full = job.attempts == 1 || wake();
+            middle += wake() + (full ? 2 : 1) * storage();
+            steps += wake() + (full ? 3 : 1) * storage();
         } else if (job.attempts > job.event.losses) {
             steps += 2*storage(); // S1 receive followed by sender confirmation.
         }
@@ -208,6 +217,7 @@ struct Replay {
                   << ' ' << now << ' ' << steps << ' ' << (grant.gateway->value=="A" ? 1 : 2)
                   << ' ' << job.saved << ' ' << wire_size << '\n';
         flight = Flight{job,middle,now+steps,grant,std::move(wire)};
+        if (wake() && !(physical & links)) flight->interrupted = true;
     }
 
     void midpoint(Flight& f, Node& n) {
@@ -233,13 +243,14 @@ struct Replay {
         if (!flight) return;
         auto& f = *flight;
         auto& n = *network[f.job.event.node];
-        if (!links) f.interrupted = true;
-        if (now == f.middle && f.job.control()) midpoint(f,n);
+        const auto gateway = f.grant.gateway->value == "A" ? 1u : 2u;
+        if (!links || !(physical & gateway)) f.interrupted = true;
+        if (now == f.middle && f.job.control() && !(wake() && f.interrupted)) midpoint(f,n);
         if (now != f.end) return;
         n.advance(now);
         auto job = f.job;
         bool ok = false;
-        if (job.attempts > job.event.losses) {
+        if (job.attempts > job.event.losses && !(wake() && f.interrupted)) {
             if (job.control() && f.reply) {
                 auto d = n.controls.receive(n.router,*f.grant.gateway,v1::Kind::receipt,f.wire);
                 ok = d.action == "confirmed";
@@ -258,8 +269,9 @@ struct Replay {
         else if (job.attempts == (job.control() ? 2u : 3u) || now >= job.deadline())
             report(job,job.control() ? "unknown" : "failed");
         else {
-            if (interrupted && !job.control()) job.saved = true;
-            job.eligible = now+1;
+            if (interrupted && !job.control() && (!wake() || !links)) job.saved = true;
+            // A sample can wait for another observation without blocking control.
+            job.eligible = now + (wake() && !job.control() ? 60 : 1);
             waiting.push_back(job);
         }
     }
@@ -267,8 +279,8 @@ struct Replay {
     void run() {
         check(bool(std::cin >> nodes >> until >> capacity >> slot >> timed >> burst) &&
               nodes && nodes <= 19 && capacity && capacity <= 16 && until <= 3*24*60*60*40 &&
-              timed <= 13 && burst && burst <= 16, "bad experiment bounds");
-        for (unsigned i=0; i<nodes; ++i) network.emplace_back(std::make_unique<Node>(i));
+              timed <= 19 && burst && burst <= 16, "bad experiment bounds");
+        for (unsigned i=0; i<nodes; ++i) network.emplace_back(std::make_unique<Node>(i,wake() != 0));
         waiting.reserve(nodes*(capacity+2));
         Event e{};
         auto read = [&]() {
@@ -278,11 +290,27 @@ struct Replay {
             } else check(e.at >= now && e.at < until, "unsorted event");
         };
         read();
+        Time expiry[2] = {probe_ttl-origin, probe_ttl-origin};
         while (now <= until) {
-            if (e.at == now && e.kind == 'P') {
-                links = e.id;
-                for (auto& n : network) n->advance(now,links);
+            if (e.at == now && e.kind == 'F') {
+                check(wake() && e.id <= 3, "physical mask");
+                physical = e.id; // Ground truth affects transmission only.
                 read();
+            }
+            const bool probe = e.at == now && e.kind == 'P';
+            if (probe || (wake() && (now >= expiry[0] || now >= expiry[1]))) {
+                for (auto& n : network) n->advance(now,probe ? std::optional<unsigned>{e.id} : std::nullopt);
+                if (probe) links = e.id;
+                for (unsigned i=0; i<2; ++i) {
+                    if (probe && (e.id & (1u << i))) expiry[i] = now + probe_ttl;
+                    else if (now >= expiry[i]) expiry[i] = until+1;
+                }
+                if (wake()) {
+                    const auto& active = network.front()->router.state().gateway;
+                    links = !active ? 0 : active->value == "A" ? 1 : 2;
+                    std::cout << "G " << now << ' ' << links << '\n';
+                }
+                if (probe) read();
             }
             if (e.at == now && e.kind == 'B') {
                 busy_until = e.id;
@@ -305,6 +333,7 @@ struct Replay {
             if (now == until) break;
             start();
             now = !flight && waiting.empty() ? std::min(e.at,until) : now+1;
+            if (wake()) now = std::min({now,expiry[0],expiry[1]});
         }
         if (flight) report(flight->job,"pending");
         for (auto& job : waiting) report(job,"pending");

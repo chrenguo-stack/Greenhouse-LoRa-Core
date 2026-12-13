@@ -14,16 +14,21 @@ def review(mode, slot=53):
         up = down + 10*MINUTE
         changes.append(switch)
         recoveries.append(up)
-        schedule.extend((route(switch, 2), route(switch+MINUTE, 3), route(down, 0),
-                         route(up, 1), route(up+MINUTE, 3)))
+        if mode >= 14:
+            from wake import observations
+            schedule.extend(observations(start))
+        else:
+            schedule.extend((route(switch, 2), route(switch+MINUTE, 3), route(down, 0),
+                             route(up, 1), route(up+MINUTE, 3)))
     for minute in range(3*1440):
         start = minute*MINUTE
         for n in range(10):
             schedule.append(job(start+SECOND*(2+5*n), "S", minute, 30*MINUTE,
                                 int((minute+n)%97 == 0), n))
-        # Two simultaneous commands, one shared 2 s busy interval for wake-up.
+        # Legacy profiles use one shared busy interval. WOR charges each attempt.
         at = start+3*SECOND
-        schedule.append(busy(at, at+2*SECOND))
+        if mode < 14:
+            schedule.append(busy(at, at+2*SECOND))
         for index in range(2):
             n = (minute*2+index)%10
             loss = 2 if (minute+n)%199 == 0 else int((minute+n)%37 == 0)
@@ -37,9 +42,15 @@ def review(mode, slot=53):
     timely = sum(t - (i*MINUTE+(2+5*n)*SECOND) <= MINUTE for (n, _, i), t, _ in delivered)
     check(1000*len(delivered) >= 999*43200 and 100*timely >= 99*43200, "Q2 samples")
     check(samples["saved"] > 0 and 100*samples["saved_ok"] >= 99*samples["saved"], "Q2 saved")
-    check(1000*controls["delivered"] >= 985*8640 and 10000*controls["unknown"] <= 75*8640
-          and 100*controls["expired"] <= 8640, "Q2 control")
-    if mode == 11:
+    reliable = (1000*controls["delivered"] >= 985*8640 and 10000*controls["unknown"] <= 75*8640
+          and 100*controls["expired"] <= 8640)
+    if mode == 19:
+        check(not reliable and controls["unknown"] == 274, "expected missed deadlines")
+    else:
+        check(reliable, "Q2 control")
+    if mode in (17,18,19):
+        check(controls["p95"] > 5*SECOND, "expected wake overrun", mode)
+    elif mode == 11:
         check((controls["p95"],controls["p99"]) == (204,308), "expected slow storage overrun")
     elif mode == 5:
         check((controls["p95"], controls["p99"]) == (208,320), "expected H1 overrun")
@@ -48,7 +59,8 @@ def review(mode, slot=53):
     for (n, kind, i), (status, _, _, effects) in rows.items():
         if kind == "C":
             offline = 900 <= i % 1440 < 910
-            expected = "expired" if offline else "unknown" if (i+n)%199 == 0 else "delivered"
+            lost = (i+n)%199 == 0 or (mode == 19 and (i+n)%37 == 0)
+            expected = "expired" if offline else "unknown" if lost else "delivered"
             check(status == expected and effects == int(not offline), "control", n, i, status)
             if offline:
                 check(not starts.get((n, kind, i)), "offline transmission")
@@ -72,7 +84,10 @@ def review(mode, slot=53):
         check(max(drains) <= 5*MINUTE, "Q3 drain", drains)
     check(not samples["pending"] and not controls["pending"], "Q5 pending")
     print("timely", timely, "of", 43200)
-    if mode >= 8:
+    if mode >= 14:
+        from wake import audit
+        audit(mode,rows,starts,changes,recoveries)
+    elif mode >= 8:
         from storage_budget import account
         account(mode, rows, starts, samples, controls)
 
