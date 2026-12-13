@@ -413,6 +413,14 @@ Result Store::enqueue(std::uint64_t time, std::uint8_t clock, const std::vector<
     return Result::ok;
 }
 
+std::optional<std::vector<std::uint64_t>> Store::pending_ids() const {
+    if (!ready_ || endpoint_.role_ != Role::node) return {};
+    std::vector<std::uint64_t> ids;
+    ids.reserve(pending_.size());
+    for (const auto& row : pending_) ids.push_back(row.first);
+    return ids;
+}
+
 std::optional<Batch> Store::lookup(std::uint64_t id) const {
     if (!ready_) return {};
     const auto& rows = endpoint_.role_ == Role::node ? pending_ : endpoint_.history_;

@@ -56,6 +56,8 @@ void restart(const fs::path& dir) {
     Batch out{};
     {
         Pair p(dir,2,{128,1});
+        CHECK(p.tx.pending_ids().value() == std::vector<std::uint64_t>{42});
+        CHECK(!p.rx.pending_ids());
         CHECK(p.tx.seal(42,p.router.state(),old) == Result::length && old == "unchanged");
         CHECK(p.tx.lookup(42) == original);
     }
@@ -78,6 +80,7 @@ void restart(const fs::path& dir) {
         CHECK(p.rx.receive(p.router,b,retry,out) == Result::duplicate && out.items.empty());
         CHECK(p.rx.lookup(42) == original);
         CHECK(p.tx.confirm(42) == Result::ok && !p.tx.lookup(42));
+        CHECK(p.tx.pending_ids().value().empty());
         std::uint64_t id = 0;
         CHECK(p.tx.enqueue(8,1,original.items,id) == Result::ok && id == 43);
         CHECK(p.tx.seal(id,p.router.state(),retry) == Result::ok);
@@ -212,7 +215,7 @@ void isolation(const fs::path& dir) {
         tx.write_limit(0);
         std::uint64_t id = 0;
         CHECK(tx.enqueue(1,0,original.items,id) == Result::storage && id == 0);
-        CHECK(!tx.ready());
+        CHECK(!tx.ready() && !tx.pending_ids());
     }
     CHECK(control.latest_session(Session{1}));
     CHECK(control.reserve(experiment::Counter::command,1) == 0);

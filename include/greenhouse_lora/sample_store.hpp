@@ -24,6 +24,7 @@ public:
     [[nodiscard]] Result negotiate(std::string_view peer);
     [[nodiscard]] Result enqueue(std::uint64_t time, std::uint8_t clock,
                                  const std::vector<Item>& items, std::uint64_t& assigned);
+    [[nodiscard]] std::optional<std::vector<std::uint64_t>> pending_ids() const;
     [[nodiscard]] Result seal(std::uint64_t id, const Notice&, std::string& packet);
     [[nodiscard]] Result confirm(std::uint64_t id);
     [[nodiscard]] Result receive(const Router&, const GatewayId&, std::string_view, Batch&);
