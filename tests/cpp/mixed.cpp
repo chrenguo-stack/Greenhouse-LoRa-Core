@@ -108,6 +108,7 @@ sample::Batch batch(const Job& job, std::string_view layout) {
 struct Replay {
     std::string_view layout;
     unsigned nodes, until, capacity, slot, timed, burst;
+    unsigned probes_left = 0;
     unsigned streak = 0, links = 3, physical = 3, peak_total = 0, max_wire = 0;
     Time now = 0, busy_until = 0;
     std::vector<std::unique_ptr<Node>> network;
@@ -179,13 +180,22 @@ struct Replay {
     }
 
     void start() {
-        if (!links || flight || now < busy_until || waiting.empty()) return;
+        if (!links || flight || now < busy_until || (waiting.empty() && !probes_left)) return;
         auto control = waiting.end(), live = waiting.end(), saved = waiting.end();
         for (auto it = waiting.begin(); it != waiting.end(); ++it) {
             if (it->eligible > now) continue;
             if (it->saved && slot && (now % slot || now/slot % nodes != it->event.node)) continue;
             auto& target = it->control() ? control : it->saved ? saved : live;
             if (target == waiting.end() || it->event.at < target->event.at) target = it;
+        }
+        // One non-preemptive service window. This does not grant a route.
+        // Revisit the business queue before reserving the next node.
+        if (probes_left && control == waiting.end() && live == waiting.end()) {
+            const unsigned width = duration(true)+4; // 84 B each way + 100 ms
+            std::cout << "H " << now << ' ' << nodes-probes_left << ' ' << width << '\n';
+            --probes_left;
+            busy_until = now+width;
+            return;
         }
         auto sample_job = live == waiting.end() ? saved : live;
         auto next = control != waiting.end() && (sample_job == waiting.end() || streak < burst)
@@ -361,6 +371,12 @@ struct Replay {
                 busy_until = e.id;
                 read();
             }
+            if (e.at == now && e.kind == 'H') {
+                check(timed == 15 && nodes == 8 && !probes_left && now >= busy_until,
+                      "invalid probe round");
+                probes_left = nodes;
+                read();
+            }
             service();
             for (auto it=waiting.begin(); it!=waiting.end();) {
                 if (now >= it->deadline()) {
@@ -377,7 +393,7 @@ struct Replay {
             }
             if (now == until) break;
             start();
-            now = !flight && waiting.empty() ? std::min(e.at,until) : now+1;
+            now = !flight && waiting.empty() && !probes_left ? std::min(e.at,until) : now+1;
             if (wake()) now = std::min({now,expiry[0],expiry[1]});
         }
         if (flight) report(flight->job,"pending");

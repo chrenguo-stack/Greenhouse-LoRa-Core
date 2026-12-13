@@ -34,8 +34,8 @@ def busy(t, end):
 
 
 def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
-        local=(), burst=2, sampled=None, spans=None, layout=None):
-    events = sorted(events, key=lambda e: (e[0], "FAPBCS".index(e[1]), e[2], e[3]))
+        local=(), burst=2, sampled=None, spans=None, layout=None, probes=None):
+    events = sorted(events, key=lambda e: (e[0], "FAPBHCS".index(e[1]), e[2], e[3]))
     issued = {}
     for event in events:
         t, k, n, i, life, lost = event
@@ -103,6 +103,12 @@ def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
     change = next(routes, None)
     for line in data.splitlines():
         fields = line.split()
+        if fields[0] == "H":
+            at,node,width = map(int,fields[1:])
+            check(probes is not None and free <= at and at+width <= end, "overlap",line)
+            probes.append((at,node,width))
+            free = at+width
+            continue
         if fields[0] == "G":
             check(timed >= 14 and change and change[0] == int(fields[1]), "probe time", line)
             mask = change[1]

@@ -4,7 +4,7 @@ from mixed import DAY, MINUTE, SECOND, busy, check, job, route, run
 
 
 def review(mode, slot=53, *, nodes=10, keep_targets=False, observer=None, recovery_gap=0,
-           layout=None, controllers=None):
+           layout=None, controllers=None, probe_audit=None):
     check(nodes == 10 or (nodes == 8 and mode in (14,15)), "scale profile")
     check(not keep_targets or (nodes == 8 and mode == 15), "same-work sensitivity")
     if layout is not None:
@@ -14,6 +14,10 @@ def review(mode, slot=53, *, nodes=10, keep_targets=False, observer=None, recove
     batches = 4320*len(reporting)
     requests = 6912 if keep_targets else 8640
     schedule = []
+    probes = [] if probe_audit else None
+    if probe_audit:
+        check(layout is not None and controllers == 4 and not recovery_gap and not observer,
+              "isolated probe contention")
     changes, recoveries = [], []
     for day in range(3):
         start = day*DAY
@@ -23,6 +27,8 @@ def review(mode, slot=53, *, nodes=10, keep_targets=False, observer=None, recove
         up = down + 10*MINUTE
         changes.append(switch)
         recoveries.append(up)
+        if probe_audit:
+            schedule.append((up+60+100*SECOND,"H",0,0,0,0))
         if recovery_gap:
             check(observer and nodes == 8 and mode in (14,15), "recovery budget only")
             # Allow two seconds to finish any in-flight service before 100 s.
@@ -41,6 +47,9 @@ def review(mode, slot=53, *, nodes=10, keep_targets=False, observer=None, recove
                                 int((minute+n)%97 == 0), n))
         # Legacy profiles use one shared busy interval. WOR charges each attempt.
         at = start+3*SECOND
+        if probe_audit and minute%1440 == 911:
+            # Move this minute's existing pair, preserving the submission clock.
+            at = start+60+40*SECOND+48
         if mode < 14:
             schedule.append(busy(at, at+2*SECOND))
         for index in range(2):
@@ -50,11 +59,15 @@ def review(mode, slot=53, *, nodes=10, keep_targets=False, observer=None, recove
             if n >= nodes:
                 continue
             loss = 2 if (minute+n)%199 == 0 else int((minute+n)%37 == 0)
+            if probe_audit and minute == 911 and n == 6:
+                loss = 1
             schedule.append(job(at, "C", minute, 10*SECOND, loss, n))
 
     spans = [] if observer else None
     rows, starts, (samples, controls) = run(f"service{mode}-slot{slot}", schedule, 3*DAY,
-                                          nodes, 12, slot, mode, spans=spans, layout=layout)
+                                          nodes, 12, slot, mode, spans=spans, layout=layout, probes=probes)
+    if probe_audit:
+        probe_audit(rows,starts,probes)
     if keep_targets:
         for n in range(nodes):
             submitted = {i for node,k,i in rows if node == n and k == "C"}
