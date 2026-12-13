@@ -246,6 +246,11 @@ Result Endpoint::seal(const Batch& batch, const Notice& path, std::string& packe
 
 Result Endpoint::receive(const Router& router, const GatewayId& source,
                          std::string_view packet, Batch& out) {
+    return receive_impl(router,source,packet,out,false);
+}
+
+Result Endpoint::receive_impl(const Router& router, const GatewayId& source,
+                              std::string_view packet, Batch& out, bool include_duplicate) {
     if (role_ != Role::receiver) return reject(Result::direction);
     if (state_ != State::active) return reject(Result::stopped);
     if (packet.size() < 4 || packet.substr(0, 2) != "NS" || packet[2] != version ||
@@ -272,6 +277,7 @@ Result Endpoint::receive(const Router& router, const GatewayId& source,
     if (!batch) return reject(Result::invalid);
     mark(seq);
     auto result = check(batch->id, *body);
+    if (include_duplicate && result == Result::duplicate) out = std::move(*batch);
     if (result != Result::ok) return reject(result);
     remember(batch->id, std::move(*body));
     out = std::move(*batch);
@@ -436,21 +442,56 @@ Result Store::seal(std::uint64_t id, const Notice& path, std::string& packet) {
     return batch ? endpoint_.seal(*batch,path,packet) : Result::stale;
 }
 
-Result Store::confirm(std::uint64_t id) {
+std::optional<std::string> Store::proof(const Notice& path, const std::string& body) const {
+    // Domain separate receipts from offers and encryption. The negotiated context
+    // includes both identities and the session. Retries use the same batch body.
+    std::string input = "N3L-SA1" + endpoint_.aad_;
+    put(input,std::uint64_t(path.boot),8);
+    put(input,std::uint64_t(path.version),8);
+    put(input,path.gateway->value.size(),1);
+    input += path.gateway->value;
+    input += body;
+    auto tag = crypto::mac(endpoint_.provision_.root,input);
+    if (!tag) return {};
+    return std::string("A1").append(reinterpret_cast<const char*>(tag->data()),tag_size);
+}
+
+Result Store::confirm(std::uint64_t id, const Router& router, const GatewayId& source,
+                      std::string_view receipt) {
     if (!ready_) return Result::storage;
     if (endpoint_.role_ != Role::node) return Result::direction;
-    if (!pending_.erase(id)) return Result::stale;
+    if (endpoint_.state_ != Endpoint::State::active) return Result::stopped;
+    if (receipt.size() != 2 + tag_size) return Result::length;
+    const auto& path = router.state();
+    if (!router.now() || !path.gateway || !name(path.gateway->value) ||
+        path.node.value != endpoint_.provision_.node.value ||
+        router.admit(source,path) != Admission::allow) return Result::path;
+    auto row = pending_.find(id);
+    if (row == pending_.end()) return Result::stale;
+    auto expected = proof(path,row->second);
+    if (!expected || CRYPTO_memcmp(receipt.data(),expected->data(),receipt.size()))
+        return Result::auth;
+    pending_.erase(row);
     return commit() ? Result::ok : Result::storage;
 }
 
 Result Store::receive(const Router& router, const GatewayId& source, std::string_view packet,
-                      Batch& out) {
-    if (!ready_) return Result::storage;
+                      Batch& out, std::string& receipt) {
     Batch provisional{};
-    auto result = endpoint_.receive(router,source,packet,provisional);
-    if (result != Result::ok) return result;
-    if (!commit()) return Result::storage;
-    out = std::move(provisional);
-    return Result::ok;
+    auto result = ready_ ? endpoint_.receive_impl(router,source,packet,provisional,true)
+                         : Result::storage;
+    receipt.clear(); // Consume the input first in case the caller reuses its wire buffer.
+    if (result != Result::ok && result != Result::duplicate) return result;
+    // Stage privately. Never expose an in-memory row as a durable duplicate if
+    // proof construction or the snapshot write fails. Reopen from disk instead.
+    if (result == Result::ok) ready_ = false;
+    auto ack = proof(router.state(),endpoint_.history_.at(provisional.id));
+    if (!ack) return Result::auth;
+    if (result == Result::ok) {
+        if (!commit()) return Result::storage;
+        out = std::move(provisional);
+    }
+    receipt = std::move(*ack);
+    return result;
 }
 } // namespace greenhouse_lora::sample

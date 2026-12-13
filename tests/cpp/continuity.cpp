@@ -53,6 +53,7 @@ void restart(const fs::path& dir) {
     int status;
     CHECK(waitpid(child,&status,0) == child && WIFEXITED(status) && WEXITSTATUS(status) == 0);
     std::string old = "unchanged";
+    std::string ack;
     Batch out{};
     {
         Pair p(dir,2,{128,1});
@@ -67,24 +68,24 @@ void restart(const fs::path& dir) {
         longer.gateway = GatewayId{"AB"};
         CHECK(p.tx.seal(42,longer,old) == Result::length);
         CHECK(p.tx.seal(42,p.router.state(),old) == Result::ok && old.size() == 128);
-        CHECK(p.rx.receive(p.router,a,old,out) == Result::ok && out == original);
+        CHECK(p.rx.receive(p.router,a,old,out,ack) == Result::ok && out == original);
         // Simulate loss of confirmation before both processes restart.
     }
     {
         Pair p(dir,4);
         out = {};
-        CHECK(p.rx.receive(p.router,a,old,out) == Result::auth);
+        CHECK(p.rx.receive(p.router,a,old,out,ack) == Result::auth);
         CHECK(p.router.advance(Tick{6},BootId{4},{{a,2,{}}}).status == Status::ok);
         std::string retry;
         CHECK(p.tx.seal(42,p.router.state(),retry) == Result::ok && retry != old);
-        CHECK(p.rx.receive(p.router,b,retry,out) == Result::duplicate && out.items.empty());
+        CHECK(p.rx.receive(p.router,b,retry,out,ack) == Result::duplicate && out.items.empty());
         CHECK(p.rx.lookup(42) == original);
-        CHECK(p.tx.confirm(42) == Result::ok && !p.tx.lookup(42));
+        CHECK(p.tx.confirm(42,p.router,b,ack) == Result::ok && !p.tx.lookup(42));
         CHECK(p.tx.pending_ids().value().empty());
         std::uint64_t id = 0;
         CHECK(p.tx.enqueue(8,1,original.items,id) == Result::ok && id == 43);
         CHECK(p.tx.seal(id,p.router.state(),retry) == Result::ok);
-        CHECK(p.rx.receive(p.router,b,retry,out) == Result::ok && out.id == 43);
+        CHECK(p.rx.receive(p.router,b,retry,out,ack) == Result::ok && out.id == 43);
     }
     {
         Pair p(dir,5);
@@ -95,7 +96,7 @@ void restart(const fs::path& dir) {
         ++bad.time;
         std::string wire;
         CHECK(changed.seal(bad,p.router.state(),wire) == Result::ok);
-        CHECK(p.rx.receive(p.router,a,wire,out) == Result::conflict && out.id == 43);
+        CHECK(p.rx.receive(p.router,a,wire,out,ack) == Result::conflict && out.id == 43);
     }
 }
 
@@ -130,13 +131,25 @@ void limits(const fs::path& dir) {
     Store tx(dir/"full",Open::install,config(1),Role::node,{128,0});
     for (unsigned i=0; i<12; ++i) CHECK(tx.enqueue(i,0,original.items,id) == Result::ok);
     CHECK(tx.enqueue(0,0,original.items,id) == Result::full && id == 53);
-    for (unsigned i=43; i<54; ++i) CHECK(tx.confirm(i) == Result::ok);
+    Store rx(dir/"sink",Open::install,config(1),Role::receiver,{128,0});
+    CHECK(tx.negotiate(rx.offer()) == Result::ok && rx.negotiate(tx.offer()) == Result::ok);
+    Router route(node,BootId{1},Tick{0},RoutingConfig{5,100,1});
+    CHECK(route.advance(Tick{0},BootId{1},{{a,1,-50}}).status == Status::ok);
+    CHECK(route.advance(Tick{5},BootId{1}).status == Status::ok);
+    auto deliver = [&](std::uint64_t number) {
+        Batch out{};
+        std::string packet, ack;
+        CHECK(tx.seal(number,route.state(),packet) == Result::ok);
+        CHECK(rx.receive(route,a,packet,out,ack) == Result::ok && out.id == number);
+        CHECK(tx.confirm(number,route,a,ack) == Result::ok);
+    };
+    for (unsigned i=43; i<54; ++i) deliver(i);
     for (unsigned i=54; i<106; ++i) {
         CHECK(tx.enqueue(i,0,original.items,id) == Result::ok && id == i);
-        CHECK(tx.confirm(id) == Result::ok);
+        deliver(id);
     }
     CHECK(tx.enqueue(0,0,original.items,id) == Result::full);
-    CHECK(tx.confirm(42) == Result::ok);
+    deliver(42);
     CHECK(tx.enqueue(0,0,original.items,id) == Result::ok && id == 106);
 }
 void interrupted_writes(const fs::path& dir) {
@@ -145,6 +158,7 @@ void interrupted_writes(const fs::path& dir) {
         std::uint64_t id;
         CHECK(start.enqueue(original.time,0,original.items,id) == Result::ok && id == 42);
     }
+    std::string ack;
     Batch out = original;
     out.time = 0;
     std::string packet;
@@ -152,30 +166,30 @@ void interrupted_writes(const fs::path& dir) {
         Pair p(dir,2);
         CHECK(p.tx.seal(42,p.router.state(),packet) == Result::ok);
         p.rx.write_limit(8);
-        CHECK(p.rx.receive(p.router,a,packet,out) == Result::storage && out.time == 0);
+        CHECK(p.rx.receive(p.router,a,packet,out,ack) == Result::storage && out.time == 0);
         CHECK(!p.rx.ready() && !p.rx.lookup(42));
     }
     {
         Pair p(dir,3);
         CHECK(!p.rx.lookup(42));
         CHECK(p.tx.seal(42,p.router.state(),packet) == Result::ok);
-        CHECK(p.rx.receive(p.router,a,packet,out) == Result::ok && out == original);
+        CHECK(p.rx.receive(p.router,a,packet,out,ack) == Result::ok && out == original);
         p.tx.write_limit(0);
-        CHECK(p.tx.confirm(42) == Result::storage);
+        CHECK(p.tx.confirm(42,p.router,a,ack) == Result::storage);
         CHECK(p.tx.seal(42,p.router.state(),packet) == Result::storage);
     }
     {
         Pair p(dir,4);
         CHECK(p.tx.lookup(42) == original);
         CHECK(p.tx.seal(42,p.router.state(),packet) == Result::ok);
-        CHECK(p.rx.receive(p.router,a,packet,out) == Result::duplicate);
-        CHECK(p.tx.confirm(42) == Result::ok);
+        CHECK(p.rx.receive(p.router,a,packet,out,ack) == Result::duplicate);
+        CHECK(p.tx.confirm(42,p.router,a,ack) == Result::ok);
         for (unsigned i=43; i<=106; ++i) {
             std::uint64_t id;
             CHECK(p.tx.enqueue(i,0,original.items,id) == Result::ok && id == i);
             CHECK(p.tx.seal(id,p.router.state(),packet) == Result::ok);
-            CHECK(p.rx.receive(p.router,a,packet,out) == Result::ok && out.id == i);
-            CHECK(p.tx.confirm(id) == Result::ok);
+            CHECK(p.rx.receive(p.router,a,packet,out,ack) == Result::ok && out.id == i);
+            CHECK(p.tx.confirm(id,p.router,a,ack) == Result::ok);
         }
     }
     {
@@ -184,7 +198,7 @@ void interrupted_writes(const fs::path& dir) {
         Endpoint stale(config(5),Role::node);
         CHECK(stale.negotiate(p.rx.offer()) == Result::ok);
         CHECK(stale.seal(original,p.router.state(),packet) == Result::ok);
-        CHECK(p.rx.receive(p.router,a,packet,out) == Result::stale && out.id == 106);
+        CHECK(p.rx.receive(p.router,a,packet,out,ack) == Result::stale && out.id == 106);
     }
 }
 void isolation(const fs::path& dir) {

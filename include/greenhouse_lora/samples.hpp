@@ -74,6 +74,8 @@ private:
     std::uint64_t seen_ = 0;
     std::map<std::uint64_t, std::string> history_;
 
+    Result receive_impl(const Router&, const GatewayId&, std::string_view, Batch&,
+                        bool include_duplicate);
     Result reject(Result) noexcept;
     Result check(std::uint64_t id, std::string_view body) const;
     void remember(std::uint64_t id, std::string body);

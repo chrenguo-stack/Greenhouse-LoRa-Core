@@ -26,8 +26,12 @@ public:
                                  const std::vector<Item>& items, std::uint64_t& assigned);
     [[nodiscard]] std::optional<std::vector<std::uint64_t>> pending_ids() const;
     [[nodiscard]] Result seal(std::uint64_t id, const Notice&, std::string& packet);
-    [[nodiscard]] Result confirm(std::uint64_t id);
-    [[nodiscard]] Result receive(const Router&, const GatewayId&, std::string_view, Batch&);
+    // id selects the expected pending batch. Only a valid receipt can retire it.
+    [[nodiscard]] Result confirm(std::uint64_t id, const Router&, const GatewayId& trusted_source,
+                                 std::string_view receipt);
+    // ok: new batch and receipt. duplicate: receipt only. Other results clear receipt.
+    [[nodiscard]] Result receive(const Router&, const GatewayId& trusted_source,
+                                 std::string_view packet, Batch&, std::string& receipt);
     [[nodiscard]] std::optional<Batch> lookup(std::uint64_t id) const;
     void write_limit(std::size_t bytes) noexcept { limit_ = bytes; }
 private:
@@ -37,6 +41,7 @@ private:
     std::map<std::uint64_t,std::string> pending_;
     bool ready_ = false;
     std::size_t limit_ = SIZE_MAX;
+    std::optional<std::string> proof(const Notice&, const std::string& body) const;
     bool commit();
     void restore(std::string_view);
 };

@@ -56,6 +56,10 @@ int main() {
         CHECK(p.tx.receive(p.route,a,wire,out,ack) == Result::direction && ack.empty());
         CHECK(p.rx.confirm(42,p.route,a,old) == Result::direction);
         CHECK(p.tx.confirm(42,p.route,b,old) == Result::path);
+        Router restarted(node,BootId{2},Tick{0},RoutingConfig{5,100,1});
+        CHECK(restarted.advance(Tick{0},BootId{2},{{a,1,-50}}).status == Status::ok);
+        CHECK(restarted.advance(Tick{5},BootId{2}).status == Status::ok);
+        CHECK(p.tx.confirm(42,restarted,a,old) == Result::auth);
         CHECK(p.tx.confirm(43,p.route,a,old) == Result::auth);
         CHECK(p.tx.confirm(42,p.route,a,old+"x") == Result::length);
         for (std::size_t i=0;i<old.size();++i) {
@@ -65,6 +69,10 @@ int main() {
             CHECK(p.tx.confirm(42,p.route,a,old.substr(0,i)) == Result::length);
         }
         CHECK(p.tx.lookup(42) && p.tx.lookup(43));
+        wire = p.send(42);
+        out = {};
+        CHECK(p.rx.receive(p.route,a,wire,out,wire) == Result::duplicate);
+        CHECK(wire == old && out.items.empty());
         // Separate synthetic fixture, same identity but different content.
         auto other = config(1);
         other.next = Sequence{100};
@@ -93,6 +101,8 @@ int main() {
         CHECK(p.rx.receive(p.route,b,p.send(43),out,ack) == Result::storage);
         CHECK(ack.empty() && out.items.empty() && !p.rx.ready() && p.tx.lookup(43));
         CHECK(p.tx.confirm(43,p.route,b,ack) == Result::length);
+        ack = old;
+        CHECK(p.rx.receive(p.route,b,p.send(43),out,ack) == Result::storage && ack.empty());
     }
     {
         Pair p(tmp.name,Open::resume,3);

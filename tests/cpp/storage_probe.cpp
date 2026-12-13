@@ -64,15 +64,15 @@ int main() {
     for (unsigned i=0; i<128; ++i) {
         std::uint64_t id;
         measure("enqueue",1,142,[&]{ CHECK(tx.enqueue(i,0,items,id) == Result::ok && id == i); });
-        std::string wire;
+        std::string wire, ack;
         Batch out{};
         CHECK(tx.seal(id,router.state(),wire) == Result::ok);
         measure("receive",1,77+65*std::min(i+1,64u),[&]{
-            CHECK(rx.receive(router,a,wire,out) == Result::ok && out.id == id);
+            CHECK(rx.receive(router,a,wire,out,ack) == Result::ok && out.id == id);
         });
         CHECK(tx.seal(id,router.state(),wire) == Result::ok);
-        measure("duplicate",0,0,[&]{ CHECK(rx.receive(router,a,wire,out) == Result::duplicate); });
-        measure("confirm",1,77,[&]{ CHECK(tx.confirm(id) == Result::ok); });
+        measure("duplicate",0,0,[&]{ CHECK(rx.receive(router,a,wire,out,ack) == Result::duplicate); });
+        measure("confirm",1,77,[&]{ CHECK(tx.confirm(id,router,a,ack) == Result::ok); });
         unsigned t = 10 + 60*i;
         Command cmd{{node,CommandId{i}},"sample",WireTime{t},WireTime{t+10}};
         auto effect = [&](const Command&){ ++effects; };
@@ -88,9 +88,13 @@ int main() {
         std::uint64_t id;
         measure("backlog",1,77+65*i,[&]{ CHECK(tx.enqueue(i,0,items,id) == Result::ok); });
     }
+    std::string wire, ack;
+    Batch out{};
+    CHECK(tx.seal(128,router.state(),wire) == Result::ok);
+    CHECK(rx.receive(router,a,wire,out,ack) == Result::ok);
     tx.write_limit(8);
-    measure("partial",0,8,[&]{ CHECK(tx.confirm(128) == Result::storage && !tx.ready()); });
-    measure("isolated",0,0,[&]{ CHECK(tx.confirm(128) == Result::storage); });
+    measure("partial",0,8,[&]{ CHECK(tx.confirm(128,router,a,ack) == Result::storage && !tx.ready()); });
+    measure("isolated",0,0,[&]{ CHECK(tx.confirm(128,router,a,ack) == Result::storage); });
     for (auto& [label,values] : durations) {
         std::sort(values.begin(),values.end());
         auto rank = [&](unsigned p){ return values[(p*values.size()+99)/100-1]; };
