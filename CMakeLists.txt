@@ -61,6 +61,13 @@ if(BUILD_TESTING)
              "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/diff_protocol.py"
              $<TARGET_FILE:frame_tests> $<TARGET_FILE:diff_transactions>)
 
+    add_executable(sample_tests tests/cpp/samples.cpp)
+    target_link_libraries(sample_tests PRIVATE greenhouse_lora)
+    foreach(suite IN ITEMS vectors dictionary limits compatibility replay)
+        add_test(NAME samples.${suite} COMMAND sample_tests ${suite}
+                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/vectors/design04.txt")
+    endforeach()
+
     add_executable(recovery_tests tests/cpp/recovery.cpp)
     target_link_libraries(recovery_tests PRIVATE greenhouse_lora)
     foreach(suite IN ITEMS clock counters interruptions storage authenticated)
