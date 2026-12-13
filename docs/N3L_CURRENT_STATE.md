@@ -2,7 +2,11 @@
 
 2026-12-13 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
 
-**M4 / DESIGN-06 已评审，出口暂缓。** [评审证据](DESIGN_06.md) · [首版目标](N3L_Q_V1.md) · [复审交接](N3L_DESIGN_06_HANDOFF.md)。未合入 main，未进入 M5、固件、台架、现场或发布。
+**M4 / DESIGN-06 已评审，出口暂缓。** [复审证据](DESIGN_06_REVIEW.md) · [首版目标](N3L_Q_V1.md) · [复审交接](N3L_DESIGN_06_HANDOFF.md)。未合入 main，未进入 M5、固件、台架、现场或发布。
+
+## 2026-12-13 · DESIGN-06 复审
+
+review/design-06-gateway-followup 承接 [#29](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/29) 的 7759d53，[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49087915114)。[A1～A8 复审](DESIGN_06_REVIEW.md)验证在途撤销未误确认。R02、R05、R06 及 R08 仍有未关闭部分，下一项为 DESIGN-04 的 R05。两项原包整改和本次复审均不新增分值，M4 5/6，工程覆盖 38.3%，剩余 25～40 个子阶段，8～19 周情景估算不变。外部等待为 CI，设备与现场排期另计。
 
 ## 2026-12-13 · DESIGN-05 整改
 

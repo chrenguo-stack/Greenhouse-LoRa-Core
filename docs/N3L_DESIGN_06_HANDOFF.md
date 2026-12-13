@@ -2,6 +2,10 @@
 
 2026-12-13 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [状态](N3L_CURRENT_STATE.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
 
+当前见 [DESIGN-06 复审](DESIGN_06_REVIEW.md)。候选为 review/design-06-gateway-followup 的最新双检查成功提交。先核对公开仓库、工作树、祖先和检查结果，再独立分支与 PR 返回 DESIGN-04 处理 R05。保留 Q-V1.0 和反例，其他风险按复审表处理。未准入 M5。
+
+## 初评与首轮整改记录
+
 [DESIGN-02 整改](DESIGN_02_GATEWAY.md)已补控制来源证明和撤销后重开。[DESIGN-05 整改](DESIGN_05_FORWARDING.md)已按 84 字节核对性能，下一项依原出口重新评定 DESIGN-06。其余缺项依旧保留。
 
 初评以 [#27](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/27) 最新双检查成功提交为复核候选。先读 [出口报告](DESIGN_06.md)、[委托确认目标](N3L_Q_V1.md)和 [A8 资料](N3L_BENCH_REVIEW.md)。下次先核对分支、祖先、工作树与 CI，保留历史交付。按原工作包独立开修复分支及 PR，先处理 DESIGN-02 的来源证明与撤销后重开反例，再核对时间、包长、恢复预算及安全资料。复跑 A1～A8 主机与资料部分，重新评定 DESIGN-06。禁止新增阶段绕过阻塞或自行开始 M5。

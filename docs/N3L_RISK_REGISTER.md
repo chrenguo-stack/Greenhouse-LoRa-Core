@@ -18,6 +18,6 @@ P0 表示已出现未授权执行、重复动作、严重一致性或安全事�
 | R10 P2 | [CI](../.github/workflows/core.yml) 的 checkout 有 Node.js 20 弃用提示 | 工具链 / 下次 CI 维护 | 独立验证新版固定 SHA、只读权限与两项检查。影响构建则升 P1 |
 | R11 P2 | 工期依赖人员、采购与现场可用性，尚无稳定吞吐数据 | 项目负责人 / 每个里程碑 | 每次记录实际工作量与外部等待，超出区间时提交变更评估 |
 
-本轮复审责任、原工作包及恢复路径见 [DESIGN-06](DESIGN_06.md#复审责任与恢复)。R02、R05、R06、R08 对应的无板缺口未关闭。R07 的复核证据为 [b6044d5](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/b6044d536d407188fc52d3eaf6d22a015115a389)，需求越界时重开。
+本轮复审责任、原工作包及恢复路径见 [DESIGN-06 复审](DESIGN_06_REVIEW.md#复审输入及下一步)。R02、R05、R06、R08 对应的无板缺口未关闭。R07 的复核证据为 [b6044d5](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/b6044d536d407188fc52d3eaf6d22a015115a389)，需求越界时重开。
 
 发现问题时记录输入、版本、最小复现、影响出口和临时措施。关闭时补修复提交、测试、剩余限制及复核结论。主机证据只能关闭主机部分。P2 到目标出口仍影响验收时升 P1。风险处理不能自行扩大设备或发布授权。
