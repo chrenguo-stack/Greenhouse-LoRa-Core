@@ -1,0 +1,14 @@
+# N3-L · DESIGN-06 暂缓与复审交接
+
+2026-12-13 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [状态](N3L_CURRENT_STATE.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
+
+当前以 [#27](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/27) 最新双检查成功提交为复核候选。先读 [出口报告](DESIGN_06.md)、[委托确认目标](N3L_Q_V1.md)和 [A8 资料](N3L_BENCH_REVIEW.md)。下次先核对分支、祖先、工作树与 CI，保留历史交付。按原工作包独立开修复分支及 PR，先处理 DESIGN-02 的来源证明与撤销后重开反例，再核对时间、包长、恢复预算及安全资料。复跑 A1～A8 主机与资料部分，重新评定 DESIGN-06。禁止新增阶段绕过阻塞或自行开始 M5。
+
+## 历史入口 · DESIGN-05 交付时
+
+当时止于 [DESIGN-05 主机回放](DESIGN_05.md)及[结果表](DESIGN_05_results.csv)。[PR #26](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/26) 使用 feature/design-05-mixed-load，承接 #25 的 50d97f6。因 CI 目标为 main，审阅看[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/50d97f6468ca8ddc9fa97b4c5c95852b0b042a14...feature/design-05-mixed-load)。
+
+1. 新一轮先核对 AGENTS.md、计划、公开仓库、工作区、main、#25～26、祖先及最新 head 的 cpp/model。保留已有工作，从含完整证据的验证基线另建独立分支和 PR。
+2. 下一项 DESIGN-06 尚未开始。获准后按里程碑逐项复核 A1～A8 主机和资料部分，交叉核对 [01 约束](DESIGN_01.md)、[02 身份](DESIGN_02.md)、[03 恢复](DESIGN_03.md)、[04 兼容](DESIGN_04.md)和 [05 预算](DESIGN_05.md)。复核接口版本、风险处置、测量方法、台架资料、停止条件及恢复路径。
+3. Q1～Q5 仍待产品与工程签认，主机算例不能代签。核对允许公开的目标版本、责任角色、确认依据和偏差处置。主机预算不替代设备电流、存储寿命、长稳与现场验收。R02、R05～R08 等按实际影响出口判定。未满足退出条件必须归档暂缓、阻塞项、负责人、原工作包与复审输入，不给 DESIGN-06 通过分。
+4. 保持公私隔离，只用公开合成资料，禁止引入产品配置、凭据或实机记录。计划变更按模板评估确认。即使评审通过也不自动启动 M5，不合并或关闭历史 PR，不进入实板、固件、发射、部署或发布。
