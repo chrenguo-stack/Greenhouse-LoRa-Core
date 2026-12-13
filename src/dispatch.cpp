@@ -1,6 +1,5 @@
 #include <greenhouse_lora/dispatch.hpp>
-#include <openssl/evp.h>
-#include <openssl/hmac.h>
+#include "aead.hpp"
 #include <memory>
 #include <stdexcept>
 #include <utility>
@@ -32,10 +31,8 @@ std::optional<std::string> crypt(const Config& config, const Notice& path, v1::K
     context += config.node.value;
     append(context, std::uint32_t(session));
 
-    std::array<unsigned char, 32> key{};
-    auto bytes = [](const char* p) { return reinterpret_cast<const unsigned char*>(p); };
-    if (!HMAC(EVP_sha256(), config.root.data(), config.root.size(),
-              bytes(context.data()), context.size(), key.data(), nullptr)) return {};
+    auto key = crypto::mac(config.root, context);
+    if (!key) return {};
 
     std::string nonce(4, '\0');
     append(nonce, std::uint32_t(session));
@@ -47,30 +44,7 @@ std::optional<std::string> crypt(const Config& config, const Notice& path, v1::K
     aad.push_back(static_cast<char>(path.gateway->value.size()));
     aad += path.gateway->value;
 
-    std::unique_ptr<EVP_CIPHER_CTX, decltype(&EVP_CIPHER_CTX_free)>
-        ctx(EVP_CIPHER_CTX_new(), EVP_CIPHER_CTX_free);
-    int count = 0, tail = 0;
-    if (!ctx || EVP_CipherInit_ex(ctx.get(), EVP_aes_256_gcm(), nullptr, key.data(),
-                                  bytes(nonce.data()), encrypt) != 1 ||
-        EVP_CipherUpdate(ctx.get(), nullptr, &count, bytes(aad.data()), aad.size()) != 1)
-        return {};
-
-    if (!encrypt) {
-        std::string tag(input.substr(input.size() - tag_size));
-        input.remove_suffix(tag_size);
-        if (EVP_CIPHER_CTX_ctrl(ctx.get(), EVP_CTRL_GCM_SET_TAG, tag_size, tag.data()) != 1)
-            return {};
-    }
-    std::array<unsigned char, v1::max_length + EVP_MAX_BLOCK_LENGTH + tag_size> out{};
-    if (EVP_CipherUpdate(ctx.get(), out.data(), &count, bytes(input.data()), input.size()) != 1 ||
-        EVP_CipherFinal_ex(ctx.get(), out.data() + count, &tail) != 1) return {};
-    count += tail;
-    if (encrypt) {
-        if (EVP_CIPHER_CTX_ctrl(ctx.get(), EVP_CTRL_GCM_GET_TAG, tag_size, out.data()+count) != 1)
-            return {};
-        count += tag_size;
-    }
-    return std::string(reinterpret_cast<const char*>(out.data()), count);
+    return crypto::gcm(*key, nonce, aad, input, encrypt);
 }
 } // namespace
 

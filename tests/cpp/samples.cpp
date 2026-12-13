@@ -56,6 +56,17 @@ void vectors() {
         CHECK(out == five);
     }
     CHECK(pair.rx.rejected() == 10);
+    const auto& valid = fixtures.at("valid");
+    for (std::size_t i = 0; i < valid.size(); ++i) {
+        CHECK(pair.read(valid.substr(0, i), out) != Result::ok);
+        for (int bit = 0; bit < 8; ++bit) {
+            auto changed = valid;
+            changed[i] ^= 1 << bit;
+            CHECK(pair.read(changed, out) != Result::ok);
+            CHECK(out == five);
+        }
+    }
+    CHECK(pair.rx.rejected() == 10 + 9 * valid.size());
     CHECK(pair.read(fixtures.at("valid"), out) == Result::ok && out == original);
     CHECK(pair.read(fixtures.at("same_id_changed"), out) == Result::conflict);
     CHECK(out == original);
@@ -103,6 +114,22 @@ void limits() {
     auto six = five;
     six.items.push_back({6, 1, 0, 6, 0});
     CHECK(p.tx.seal(six, p.router.state(), wire) == Result::length);
+    // Cover every legal combined name size and all dictionary item counts.
+    for (unsigned size = 2; size <= 64; ++size) {
+        const unsigned n = size > 32 ? 32 : size - 1;
+        Pair names(config(std::string(n, 'n')));
+        auto grant = names.router.state();
+        grant.gateway = GatewayId{std::string(size-n, 'g')};
+        for (unsigned k = 1; k <= 6; ++k) {
+            auto b = six;
+            b.id = k;
+            b.items.resize(k);
+            auto bytes = 79 + size + 9*k;
+            auto result = names.tx.seal(b, grant, wire);
+            if (bytes <= 128) CHECK(result == Result::ok && wire.size() == bytes);
+            else CHECK(result == Result::length);
+        }
+    }
     auto path = p.router.state();
     path.gateway = GatewayId{std::string(33,'a')};
     CHECK(p.tx.seal(four, path, wire) == Result::path);
@@ -146,6 +173,9 @@ void compatibility() {
         damaged[i] ^= 1;
         CHECK(p.read(damaged, out) == (i <= 3 ? Result::incompatible : Result::auth));
     }
+    // Both offers are authentic, but a different transcript must not open the packet.
+    Pair alternate(config(), 127);
+    CHECK(alternate.read(packet, out) == Result::auth);
     CHECK(p.rx.receive(p.router, B, packet, out) == Result::path);
     CHECK(p.read(packet, out) == Result::ok);
     p.tx.pause();
@@ -172,12 +202,27 @@ void replay() {
     ++changed.time;
     std::string wire;
     CHECK(p.tx.seal(changed, p.router.state(), wire) == Result::conflict);
+    auto lost = original;
+    ++lost.id;
+    (void)p.send(lost);
     p.step(6, {{A,2,{}}});
     p.step(7, {{A,3,{}}});
     CHECK(p.router.state().gateway->value == "B");
     CHECK(p.read(old, out) == Result::path);
     auto retry = p.send(original);
     CHECK(p.read(retry, out) == Result::duplicate && out == original);
+    CHECK(p.read(p.send(lost), out) == Result::ok && out == lost);
+    Pair reverse;
+    std::vector<std::string> delayed;
+    for (unsigned i = 0; i <= 64; ++i) {
+        auto b = original;
+        b.id = i;
+        delayed.push_back(reverse.send(b));
+    }
+    CHECK(reverse.read(delayed[64], out) == Result::ok && out.id == 64);
+    CHECK(reverse.read(delayed[1], out) == Result::ok && out.id == 1);
+    CHECK(reverse.read(delayed[1], out) == Result::replay);
+    CHECK(reverse.read(delayed[0], out) == Result::replay);
     auto newer = original;
     newer.id += 64;
     CHECK(p.read(p.send(newer), out) == Result::ok && out == newer);
@@ -193,8 +238,8 @@ void replay() {
     CHECK(reboot.read(reboot.send(newer), out) == Result::ok && out == newer);
     CHECK(reboot.tx.seal(newer, reboot.router.state(), wire) == Result::exhausted);
     cfg.first_batch.reset();
-    Endpoint lost(cfg, Role::node);
-    CHECK(lost.negotiate(reboot.rx.offer()) == Result::stopped);
+    Endpoint no_floor(cfg, Role::node);
+    CHECK(no_floor.negotiate(reboot.rx.offer()) == Result::stopped);
 }
 } // namespace
 
