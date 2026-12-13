@@ -61,6 +61,14 @@ if(BUILD_TESTING)
              "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/diff_protocol.py"
              $<TARGET_FILE:frame_tests> $<TARGET_FILE:diff_transactions>)
 
+    add_executable(exit_integration tests/cpp/exit_integration.cpp)
+    target_link_libraries(exit_integration PRIVATE greenhouse_lora)
+    add_test(NAME exit.integration COMMAND exit_integration)
+    add_test(NAME exit.budget COMMAND Python3::Interpreter
+             "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/exit_budget.py" $<TARGET_FILE:mixed_replay>)
+    add_test(NAME exit.audit COMMAND Python3::Interpreter
+             "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/exit_audit.py")
+
     find_package(Threads REQUIRED)
     add_executable(mixed_replay tests/cpp/mixed.cpp)
     target_link_libraries(mixed_replay PRIVATE greenhouse_lora Threads::Threads)

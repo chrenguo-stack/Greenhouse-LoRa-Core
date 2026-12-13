@@ -79,6 +79,8 @@ def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
             attempts_by_node[int(n),kind] += 1
             check(size == (68 if kind == "C" else 128), name, line)
             want = ((size+23)//24+2)*(2 if kind == "C" else 1) if timed else (4 if kind == "C" else 6)
+            if timed >= 2:
+                want = ((size+23)//24 + (2*size+14)//15)*(2 if kind == "C" else 1)*(timed-1)
             check(duration == want, name, line)
             if saved and slot:
                 check(now % slot == 0 and now//slot % nodes == int(n), name, line)
@@ -127,7 +129,7 @@ def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
         check(0 <= depth[n,kind] <= (cap if kind == "S" else 2), name, key, at, depth)
     check(total == 0 and high == stats[0], name, high, stats)
     print(name, "resource", stats, "busy_steps", occupied, flush=True)
-    if timed:
+    if timed == 1:
         # Sensitivity model: one UART phase + radio per leg, all other steps asleep.
         wh = []
         for node in range(nodes):

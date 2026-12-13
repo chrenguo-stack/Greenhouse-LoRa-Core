@@ -104,7 +104,10 @@ struct Replay {
     std::vector<Job> waiting;
     std::optional<Flight> flight;
 
-    unsigned duration(bool control) const { return timed ? (control ? 10 : 8) : (control ? 4 : 6); }
+    unsigned duration(bool control) const {
+        if (timed >= 2) return (control ? 26 : 24) * (timed - 1);
+        return timed ? (control ? 10 : 8) : (control ? 4 : 6);
+    }
 
     void report(const Job& job, const char* status, bool admitted = true) {
         auto& n = *network[job.event.node];
@@ -239,8 +242,8 @@ struct Replay {
 
     void run() {
         check(bool(std::cin >> nodes >> until >> capacity >> slot >> timed >> burst) &&
-              nodes && nodes <= 19 && capacity && capacity <= 16 && until <= 10000000 &&
-              timed <= 1 && burst && burst <= 16, "bad experiment bounds");
+              nodes && nodes <= 19 && capacity && capacity <= 16 && until <= 3*24*60*60*40 &&
+              timed <= 3 && burst && burst <= 16, "bad experiment bounds");
         for (unsigned i=0; i<nodes; ++i) network.emplace_back(std::make_unique<Node>(i));
         waiting.reserve(nodes*(capacity+2));
         Event e{};
