@@ -61,6 +61,12 @@ if(BUILD_TESTING)
              "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/diff_protocol.py"
              $<TARGET_FILE:frame_tests> $<TARGET_FILE:diff_transactions>)
 
+    add_executable(dispatch_tests tests/cpp/dispatch.cpp)
+    target_link_libraries(dispatch_tests PRIVATE greenhouse_lora)
+    foreach(suite IN ITEMS ownership authentication paths)
+        add_test(NAME design.${suite} COMMAND dispatch_tests ${suite})
+    endforeach()
+
     add_executable(design_review tests/cpp/design_review.cpp)
     target_link_libraries(design_review PRIVATE greenhouse_lora)
     add_test(NAME design.interfaces COMMAND design_review)
