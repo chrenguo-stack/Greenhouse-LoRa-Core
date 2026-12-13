@@ -81,9 +81,17 @@ def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
             check(size == (control_size if kind == "C" else 128), name, line)
             want = ((size+23)//24+2)*(2 if kind == "C" else 1) if timed else (4 if kind == "C" else 6)
             if timed >= 2:
-                uart = 48 if timed >= 6 else 24
+                uart = 96 if timed >= 12 else 48 if timed >= 6 else 24
                 phases = (size+uart-1)//uart + (2*size+14)//15
                 want = phases*(2 if kind == "C" else 1)*(1 + timed%2)
+            if timed >= 8:
+                delay = 1 if timed in (8,9) else 2
+                prior = len(starts[key])
+                if kind == "S":
+                    check(now >= t+delay, name, "uncommitted sample", key)
+                    want += 2*delay if prior >= lost else 0
+                else:
+                    want += delay if prior else 3*delay
             check(duration == want, name, line)
             if saved and slot:
                 check(now % slot == 0 and now//slot % nodes == int(n), name, line)

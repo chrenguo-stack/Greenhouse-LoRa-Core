@@ -40,7 +40,7 @@ def review(mode, slot=53):
     check(1000*controls["delivered"] >= 985*8640 and 10000*controls["unknown"] <= 75*8640
           and 100*controls["expired"] <= 8640, "Q2 control")
     if mode == 11:
-        check(controls["p95"] > 5*SECOND, "expected slow storage overrun")
+        check((controls["p95"],controls["p99"]) == (204,308), "expected slow storage overrun")
     elif mode == 5:
         check((controls["p95"], controls["p99"]) == (208,320), "expected H1 overrun")
     else:
@@ -72,11 +72,14 @@ def review(mode, slot=53):
         check(max(drains) <= 5*MINUTE, "Q3 drain", drains)
     check(not samples["pending"] and not controls["pending"], "Q5 pending")
     print("timely", timely, "of", 43200)
+    if mode >= 8:
+        from storage_budget import account
+        account(mode, rows, starts, samples, controls)
 
 
 if __name__ == "__main__":
     if "--storage" in sys.argv:
-        for mode in (8,9,11,13):
+        for mode in range(8,14):
             review(mode)
         raise SystemExit
     if "--forwarding" in sys.argv:

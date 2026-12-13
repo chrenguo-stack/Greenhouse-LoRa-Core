@@ -104,7 +104,11 @@ struct Replay {
     std::vector<Job> waiting;
     std::optional<Flight> flight;
 
+    // Modes 8/9 add one tick per commit, 10/11 and 12/13 add two.
+    unsigned storage() const { return timed < 8 ? 0 : timed < 10 ? 1 : 2; }
+
     unsigned duration(bool control) const {
+        if (timed >= 12) return (control ? 26 : 20) * (1 + timed % 2); // 38400
         // Modes 4/5: H1 at 9600, 6/7: H1 at 19200. Odd modes double occupancy.
         if (timed >= 4) {
             unsigned steps = timed < 6 ? (control ? 32 : 24) : (control ? 28 : 21);
@@ -142,9 +146,12 @@ struct Replay {
             waiting.erase(victim);
         }
         if (k) {
-            check(n.controls.add(n.command(job), duration(true), Retry{1,1}) == Status::ok,
+            check(n.controls.add(n.command(job), duration(true)+3*storage(), Retry{1,1}) == Status::ok,
                   "control admission");
-        } else job.saved = !links;
+        } else {
+            job.saved = !links;
+            job.eligible += storage(); // S1 enqueue runs locally even while offline.
+        }
         waiting.push_back(job);
         ++n.count[k];
         n.peak[k] = std::max(n.peak[k], n.count[k]);
@@ -184,6 +191,15 @@ struct Replay {
         }
         ++job.attempts;
         auto steps = duration(job.control());
+        auto middle = now + steps/2;
+        if (job.control()) {
+            // First execution has a durable clock and prepare before the effect,
+            // then a result. A cached retry commits only the clock.
+            middle += (job.attempts == 1 ? 2 : 1) * storage();
+            steps += (job.attempts == 1 ? 3 : 1) * storage();
+        } else if (job.attempts > job.event.losses) {
+            steps += 2*storage(); // S1 receive followed by sender confirmation.
+        }
         // D2 stays intact in the trusted replay. Charge the actual forwarded length.
         auto wire_size = unsigned(wire.size());
         if (timed >= 4 && job.control()) wire_size += experiment::proof_size;
@@ -191,7 +207,7 @@ struct Replay {
         std::cout << "S " << job.event.node << ' ' << job.event.kind << ' ' << job.event.id
                   << ' ' << now << ' ' << steps << ' ' << (grant.gateway->value=="A" ? 1 : 2)
                   << ' ' << job.saved << ' ' << wire_size << '\n';
-        flight = Flight{job,now+steps/2,now+steps,grant,std::move(wire)};
+        flight = Flight{job,middle,now+steps,grant,std::move(wire)};
     }
 
     void midpoint(Flight& f, Node& n) {
@@ -251,7 +267,7 @@ struct Replay {
     void run() {
         check(bool(std::cin >> nodes >> until >> capacity >> slot >> timed >> burst) &&
               nodes && nodes <= 19 && capacity && capacity <= 16 && until <= 3*24*60*60*40 &&
-              timed <= 7 && burst && burst <= 16, "bad experiment bounds");
+              timed <= 13 && burst && burst <= 16, "bad experiment bounds");
         for (unsigned i=0; i<nodes; ++i) network.emplace_back(std::make_unique<Node>(i));
         waiting.reserve(nodes*(capacity+2));
         Event e{};
