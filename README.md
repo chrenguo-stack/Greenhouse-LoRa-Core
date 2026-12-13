@@ -11,11 +11,15 @@
 - 本仓库不提供生产固件、设备绑定服务、部署镜像或签名材料。
 - 发布前应明确许可及第三方依赖条款。当前未授予额外的开源许可。
 
-## 起点
+## 开发入口
+
+先读[总体计划 V1.0](docs/N3L_MASTER_PLAN.md)、[当前状态与证据](docs/N3L_CURRENT_STATE.md)和[里程碑退出条件](docs/N3L_MILESTONES.md)。[验收矩阵](docs/N3L_ACCEPTANCE.md)、[风险登记](docs/N3L_RISK_REGISTER.md)及[变更记录](docs/N3L_CHANGELOG.md)用于阶段复审。继续 DESIGN-02 请核对[最新交接](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/blob/docs/design-02-handoff/docs/N3L_DESIGN_02_HANDOFF.md)。
+
+## 历史阶段资料
 
 请先看[SIM-01～SIM-14 执行计划](docs/SIMULATION_PLAN.md)，核对依赖、验收用例和各阶段 PR。
 
-继续开发请阅读 [CORE 交接](docs/N3L_CORE_01_HANDOFF.md) 和 [CORE-01～05 执行计划](docs/CORE_PLAN.md)。[早期交接](docs/N3L_HANDOFF.md)保留模拟阶段的验收依据。
+核心阶段记录见 [CORE 交接](docs/N3L_CORE_01_HANDOFF.md) 和 [CORE-01～05 执行计划](docs/CORE_PLAN.md)。[早期交接](docs/N3L_HANDOFF.md)保留模拟阶段的验收依据。
 
 ## DESIGN-01 协议与工程设计专项评审
 
