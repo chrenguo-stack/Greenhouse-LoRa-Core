@@ -3,10 +3,15 @@ import sys
 from mixed import DAY, MINUTE, SECOND, busy, check, job, route, run
 
 
-def review(mode, slot=53, *, nodes=10, keep_targets=False, observer=None, recovery_gap=0):
+def review(mode, slot=53, *, nodes=10, keep_targets=False, observer=None, recovery_gap=0,
+           layout=None, controllers=None):
     check(nodes == 10 or (nodes == 8 and mode in (14,15)), "scale profile")
     check(not keep_targets or (nodes == 8 and mode == 15), "same-work sensitivity")
-    batches = 4320*nodes
+    if layout is not None:
+        check(nodes == 8 and mode == 15 and not keep_targets and controllers in (2,4)
+              and len(layout) == nodes and layout[0] == 5, "role profile")
+    reporting = [n for n in range(nodes) if layout is None or layout[n]]
+    batches = 4320*len(reporting)
     requests = 6912 if keep_targets else 8640
     schedule = []
     changes, recoveries = [], []
@@ -31,7 +36,7 @@ def review(mode, slot=53, *, nodes=10, keep_targets=False, observer=None, recove
                              route(up, 1), route(up+MINUTE, 3)))
     for minute in range(3*1440):
         start = minute*MINUTE
-        for n in range(nodes):
+        for n in reporting:
             schedule.append(job(start+SECOND*(2+5*n), "S", minute, 30*MINUTE,
                                 int((minute+n)%97 == 0), n))
         # Legacy profiles use one shared busy interval. WOR charges each attempt.
@@ -40,6 +45,8 @@ def review(mode, slot=53, *, nodes=10, keep_targets=False, observer=None, recove
             schedule.append(busy(at, at+2*SECOND))
         for index in range(2):
             n = (minute*2+index) % (10 if keep_targets else nodes)
+            if layout is not None:
+                n = nodes-controllers+(minute*2+index)%controllers
             if n >= nodes:
                 continue
             loss = 2 if (minute+n)%199 == 0 else int((minute+n)%37 == 0)
@@ -47,7 +54,7 @@ def review(mode, slot=53, *, nodes=10, keep_targets=False, observer=None, recove
 
     spans = [] if observer else None
     rows, starts, (samples, controls) = run(f"service{mode}-slot{slot}", schedule, 3*DAY,
-                                          nodes, 12, slot, mode, spans=spans)
+                                          nodes, 12, slot, mode, spans=spans, layout=layout)
     if keep_targets:
         for n in range(nodes):
             submitted = {i for node,k,i in rows if node == n and k == "C"}
@@ -85,7 +92,7 @@ def review(mode, slot=53, *, nodes=10, keep_targets=False, observer=None, recove
         # Every node must deliver fresh data. Do not count historical packets.
         first = [min((t-when for (n, _, i), t, _ in delivered
                       if n == node and i*MINUTE >= when and t < when+DAY), default=None)
-                 for node in range(nodes)]
+                 for node in reporting]
         print("fresh", when, first)
         check(all(t is not None and 0 <= t <= MINUTE for t in first), "Q3 recovery", first)
     drains = []
@@ -93,7 +100,7 @@ def review(mode, slot=53, *, nodes=10, keep_targets=False, observer=None, recove
         history = [t-up for (_, _, i), t, saved in delivered
                    if saved and up-10*MINUTE <= i*MINUTE < up]
         print("recovery", up, len(history), max(history, default=None))
-        check(len(history) == 10*nodes, "missing history")
+        check(len(history) == 10*len(reporting), "missing history")
         drains.append(max(history))
     if slot == 60:
         check(drains[0] == 23904, "expected phase collision", drains)
@@ -103,7 +110,7 @@ def review(mode, slot=53, *, nodes=10, keep_targets=False, observer=None, recove
     print("timely", timely, "of", batches)
     if mode >= 14:
         from wake import audit
-        power = audit(mode,rows,starts,changes,recoveries,nodes)
+        power = audit(mode,rows,starts,changes,recoveries,nodes,layout)
         if observer:
             check(sum(b-a for a,b in spans) == samples["active_steps"], "occupied")
             observer(mode,rows,starts,spans,power,recovery_gap)

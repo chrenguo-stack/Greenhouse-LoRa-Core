@@ -90,7 +90,7 @@ def observations(start):
             yield route(t+1,mask)
 
 
-def audit(mode, rows, starts, changes, recoveries, nodes):
+def audit(mode, rows, starts, changes, recoveries, nodes, layout=None):
     from collections import Counter
     period = (20,40,80,20,20)[(mode-14)//2]
     traffic, commits = Counter(), Counter()
@@ -123,8 +123,12 @@ def audit(mode, rows, starts, changes, recoveries, nodes):
         for n in range(nodes):
             s, c = traffic[n,"S"], traffic[n,"C"]
             factor = 1 + mode%2
-            ticks = dict(tx=(18*s+12*c)*factor,rx=12*c*factor,
-                         uart=((1 if mode == 23 else 2)*s+2*c)*factor, storage=2*commits[n],
+            air,serial = 18,(1 if mode == 23 else 2)
+            if layout is not None:
+                size = 83+9*layout[n]
+                air,serial = (2*size+14)//15,(size+3+95)//96
+            ticks = dict(tx=(air*s+12*c)*factor,rx=12*c*factor,
+                         uart=(serial*s+2*c)*factor, storage=2*commits[n],
                          wake=period*(total if all_nodes else c))
             ticks["sleep"] = 3*DAY-sum(ticks.values())
             check(min(ticks.values()) >= 0, "negative idle time")
@@ -135,7 +139,9 @@ def audit(mode, rows, starts, changes, recoveries, nodes):
         power["all" if all_nodes else "target"] = (max(daily)+5*penalty, sum(daily)+nodes*5*penalty)
         print("energy",mode,"all" if all_nodes else "target",total,max(daily),
               "5ms",max(daily)+5*penalty,"break-even ms",(1-max(daily))/penalty)
-        if mode in (14,15,20,21,23):
+        if layout is not None:
+            power["all_nodes" if all_nodes else "target_nodes"] = [v+5*penalty for v in daily]
+        elif mode in (14,15,20,21,23):
             check(max(daily)+5*penalty <= 1, "Q4 wake sensitivity")
     return power
 

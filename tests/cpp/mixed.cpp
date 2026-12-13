@@ -92,12 +92,21 @@ struct Node {
     }
 };
 
-sample::Batch batch(const Job& job) {
-    return {job.event.id, std::uint64_t(job.event.sampled)*25, 0,
+sample::Batch batch(const Job& job, std::string_view layout) {
+    sample::Batch result{job.event.id, std::uint64_t(job.event.sampled)*25, 0,
             {{1,-125,-2,1,0},{2,0,-2,2,1},{3,800,0,3,0},{4,3300,-3,4,0},{5,1,0,5,0}}};
+    if (!layout.empty()) {
+        auto count = layout[job.event.node]-'0';
+        check(count > 0, "sample on control-only node");
+        result.items.resize(count);
+        // A valid second metric, distinct from the historical missing reading.
+        if (count > 1) result.items[1] = {2,6500,-2,2,0};
+    }
+    return result;
 }
 
 struct Replay {
+    std::string_view layout;
     unsigned nodes, until, capacity, slot, timed, burst;
     unsigned streak = 0, links = 3, physical = 3, peak_total = 0, max_wire = 0;
     Time now = 0, busy_until = 0;
@@ -215,10 +224,16 @@ struct Replay {
             wire = std::move(packet->bytes);
         } else {
             streak = 0;
-            check(n.sender.seal(batch(job),grant,wire) == sample::Result::ok, "sample seal");
+            check(n.sender.seal(batch(job,layout),grant,wire) == sample::Result::ok, "sample seal");
         }
         ++job.attempts;
         auto steps = duration(job.control());
+        if (!layout.empty() && !job.control()) {
+            auto bytes = unsigned(wire.size());
+            auto uart = ((bytes+3)*10*40+38399)/38400;
+            auto air = (bytes*8*40+2399)/2400;
+            steps = 2*(uart+air); // Mode 15, actual sealed sample length
+        }
         auto middle = now + steps/2;
         if (job.control()) {
             // First execution has a durable clock and prepare before the effect,
@@ -281,7 +296,7 @@ struct Replay {
                 sample::Batch out;
                 auto result = n.receiver.receive(n.router,*f.grant.gateway,f.wire,out);
                 ok = result == sample::Result::ok;
-                check(ok ? out == batch(job) : result == sample::Result::path, "sample mismatch");
+                check(ok ? out == batch(job,layout) : result == sample::Result::path, "sample mismatch");
             }
         }
         if (ok) check(n.router.admit(*f.grant.gateway,f.grant) == Admission::allow, "stale delivery");
@@ -302,6 +317,9 @@ struct Replay {
         check(bool(std::cin >> nodes >> until >> capacity >> slot >> timed >> burst) &&
               nodes && nodes <= 19 && capacity && capacity <= 16 && until <= 3*24*60*60*40 &&
               (timed <= 21 || timed == 23) && burst && burst <= 16, "bad experiment bounds");
+        if (!layout.empty())
+            check(timed == 15 && layout.size() == nodes &&
+                  layout.find_first_not_of("012345") == std::string_view::npos, "bad layout");
         for (unsigned i=0; i<nodes; ++i) network.emplace_back(std::make_unique<Node>(i,wake() != 0));
         waiting.reserve(nodes*(capacity+2));
         Event e{};
@@ -411,6 +429,7 @@ int main(int argc, char** argv) {
     if (argc == 2 && std::string_view(argv[1]) == "measure") measure();
     else {
         Replay replay{};
+        if (argc == 3 && std::string_view(argv[1]) == "items") replay.layout = argv[2];
         replay.run();
     }
 }

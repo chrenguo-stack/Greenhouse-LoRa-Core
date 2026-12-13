@@ -34,7 +34,7 @@ def busy(t, end):
 
 
 def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
-        local=(), burst=2, sampled=None, spans=None):
+        local=(), burst=2, sampled=None, spans=None, layout=None):
     events = sorted(events, key=lambda e: (e[0], "FAPBCS".index(e[1]), e[2], e[3]))
     issued = {}
     for event in events:
@@ -50,6 +50,9 @@ def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
         t, k, n, i, _, _ = event
         lines.append(" ".join(map(str, (*event, origins.get((n,k,i), t)))))
     args = [sys.argv[1]] + (["measure"] if "measure" in sys.argv[3:] else [])
+    if layout is not None:
+        check(len(args) == 1 and len(layout) == nodes and timed == 15, "layout")
+        args.extend(["items","".join(map(str,layout))])
     data = subprocess.check_output(args, input="\n".join(lines)+"\n", text=True)
     starts, rows, peaks = defaultdict(list), {}, Counter()
     free = occupied = 0
@@ -126,7 +129,8 @@ def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
             check(gateway == active_route, name, line, active_route)
             attempts_by_node[int(n),kind] += 1
             control_size = 84 if timed >= 4 else 68
-            check(size == (control_size if kind == "C" else 128), name, line)
+            sample_size = 128 if layout is None else 83+9*layout[int(n)]
+            check(size == (control_size if kind == "C" else sample_size), name, line)
             want = ((size+23)//24+2)*(2 if kind == "C" else 1) if timed else (4 if kind == "C" else 6)
             if timed >= 2:
                 uart = 144 if timed == 23 else 96 if timed >= 12 else 48 if timed >= 6 else 24
