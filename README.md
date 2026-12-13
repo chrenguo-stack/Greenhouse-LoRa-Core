@@ -17,7 +17,9 @@
 
 首版按 [Q-V1.1](docs/N3L_Q_V1_1.md) 验收，2 个网关、最多 8 个子节点。10 节点保留为压力对照。
 
-最新见 [DESIGN-05 八节点与十节点对照](docs/DESIGN_05_SCALE.md)，构建后用 `ctest --test-dir build -R "^scale[.]" -V` 复核。
+最新见 [DESIGN-05 业务与探测复用](docs/DESIGN_05_REUSE.md)，构建后用 `ctest --test-dir build -R '^(design[.]gateway|evidence[.]reuse)$' -V` 复核。
+
+前序见 [DESIGN-05 八节点与十节点对照](docs/DESIGN_05_SCALE.md)，构建后用 `ctest --test-dir build -R "^scale[.]" -V` 复核。
 
 前序见 [DESIGN-05 接替排队与探测成本](docs/DESIGN_05_HANDOVER.md)，构建后用 `ctest --test-dir build -R "^handover[.]" -V` 复核。
 

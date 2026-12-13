@@ -4,6 +4,12 @@
 
 **M4 / DESIGN-06 已评审，出口暂缓。** [复审证据](DESIGN_06_REVIEW.md) · [首版目标 Q-V1.1](N3L_Q_V1_1.md) · [复审交接](N3L_DESIGN_06_HANDOFF.md)。未合入 main，未进入 M5、固件、台架、现场或发布。
 
+## 2026-12-13 · DESIGN-05 业务与探测复用
+
+- main 335cf08。design-05/evidence-reuse 承接 [#35](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/35) 的 112a3a1（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49119614628)）。[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/112a3a1424398b92d27cfaa3e0059ac85a0f3dc1...design-05/evidence-reuse)仅含公开主机测试、构建登记和文档。
+- [A7 业务回执与补探](DESIGN_05_REUSE.md)确认控制方成功记录不能替节点续期。恢复后预留空档可缓解探测过期，连续占用会阻塞临时命令。下一项建议在 DESIGN-05 连续回放中验证逐次让行与全唤醒功耗。R02、R05、R06、R08 仍开放。
+- Q-V1.1 两网关八节点，原包整改不加分。M4 5/6、工程覆盖 38.3%、剩余 25～40 子阶段、8～19 周情景估算不变，外部等待含 CI。未进入 M5。
+
 ## 2026-12-13 · DESIGN-05 首版规模复核
 
 - main 335cf08。design-05/eight-node-review 承接 [#34](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/34) 的 7f3d7f4（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49117460327)）。[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/7f3d7f4d54fd6075085066cd783d8c2331a04b02...design-05/eight-node-review)仅含主机测试、构建登记与文档。
