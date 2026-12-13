@@ -61,6 +61,12 @@ if(BUILD_TESTING)
              "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/diff_protocol.py"
              $<TARGET_FILE:frame_tests> $<TARGET_FILE:diff_transactions>)
 
+    add_executable(recovery_tests tests/cpp/recovery.cpp)
+    target_link_libraries(recovery_tests PRIVATE greenhouse_lora)
+    foreach(suite IN ITEMS clock counters interruptions storage authenticated)
+        add_test(NAME recovery.${suite} COMMAND recovery_tests ${suite})
+    endforeach()
+
     add_executable(dispatch_tests tests/cpp/dispatch.cpp)
     target_link_libraries(dispatch_tests PRIVATE greenhouse_lora)
     foreach(suite IN ITEMS ownership authentication paths)
