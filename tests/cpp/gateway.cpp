@@ -111,7 +111,13 @@ int main() {
         CHECK(d.receive(r,a,K::receipt,ack.bytes).action == "source");
         CHECK(d.outcome(CommandId{1}) == Outcome::pending);
         CHECK(d.receive(r,a,K::receipt,reply).action == "confirmed");
+        // Only the controller observed the return leg. Duplicate ACKs cannot
+        // create new success events or renew either node-side routing lease.
+        CHECK(d.receive(r,a,K::receipt,reply).frame == v1::Result::duplicate);
+        const auto before = r.state();
         step(gen == 1 ? 8 : 11,{{a,2,{}}});
+        CHECK(r.admit(a,before) != Admission::allow);
+        CHECK(d.receive(r,a,K::receipt,reply).action == "source");
         CHECK(d.receive(r,b,K::request,packet,Time{gen == 1 ? 8u : 11u,0}).action == "source");
         auto fresh = d.seal({Session{gen},Sequence{1000},Attempt{1},cmd,{}},r.state()).value();
         auto via_b = wrap(key(b,K::request),K::request,fresh.bytes);
@@ -126,6 +132,8 @@ int main() {
         CHECK(d.receive(r,b,K::request,via_b,Time{gen == 1 ? 8u : 11u,0}).action == "revoked");
         CHECK(!d.seal({Session{gen},Sequence{1001},Attempt{1},cmd,{}},r.state()));
         CHECK(effects == 1);
+        step(100);
+        CHECK(!r.state().gateway);
         if (gen == 2) {
             store->write_limit(0);
             reject([&]{ Dispatcher invalid(config(4),2,effect,store,trust); });

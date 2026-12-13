@@ -34,7 +34,7 @@ def busy(t, end):
 
 
 def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
-        local=(), burst=2, sampled=None):
+        local=(), burst=2, sampled=None, spans=None):
     events = sorted(events, key=lambda e: (e[0], "FAPBCS".index(e[1]), e[2], e[3]))
     issued = {}
     for event in events:
@@ -148,6 +148,8 @@ def run(name, events, end, nodes=1, cap=4, slot=0, timed=False, recovery=None,
             if saved and slot:
                 check(now % slot == 0 and now//slot % nodes == int(n), name, line)
             free = now + duration
+            if spans is not None:
+                spans.append((now,free))
             occupied += min(end, free) - now
             starts[key].append((now, gateway))
             continue

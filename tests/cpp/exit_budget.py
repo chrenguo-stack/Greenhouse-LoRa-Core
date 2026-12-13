@@ -3,7 +3,7 @@ import sys
 from mixed import DAY, MINUTE, SECOND, busy, check, job, route, run
 
 
-def review(mode, slot=53, *, nodes=10, keep_targets=False):
+def review(mode, slot=53, *, nodes=10, keep_targets=False, observer=None, recovery_gap=0):
     check(nodes == 10 or (nodes == 8 and mode in (14,15)), "scale profile")
     check(not keep_targets or (nodes == 8 and mode == 15), "same-work sensitivity")
     batches = 4320*nodes
@@ -18,6 +18,11 @@ def review(mode, slot=53, *, nodes=10, keep_targets=False):
         up = down + 10*MINUTE
         changes.append(switch)
         recoveries.append(up)
+        if recovery_gap:
+            check(observer and nodes == 8 and mode in (14,15), "recovery budget only")
+            # Allow two seconds to finish any in-flight service before 100 s.
+            due = up+60+100*SECOND
+            schedule.append(busy(due-2*SECOND,due+recovery_gap))
         if mode >= 14:
             from wake import observations
             schedule.extend(observations(start))
@@ -40,7 +45,9 @@ def review(mode, slot=53, *, nodes=10, keep_targets=False):
             loss = 2 if (minute+n)%199 == 0 else int((minute+n)%37 == 0)
             schedule.append(job(at, "C", minute, 10*SECOND, loss, n))
 
-    rows, starts, (samples, controls) = run(f"service{mode}-slot{slot}", schedule, 3*DAY, nodes, 12, slot, mode)
+    spans = [] if observer else None
+    rows, starts, (samples, controls) = run(f"service{mode}-slot{slot}", schedule, 3*DAY,
+                                          nodes, 12, slot, mode, spans=spans)
     if keep_targets:
         for n in range(nodes):
             submitted = {i for node,k,i in rows if node == n and k == "C"}
@@ -97,6 +104,9 @@ def review(mode, slot=53, *, nodes=10, keep_targets=False):
     if mode >= 14:
         from wake import audit
         power = audit(mode,rows,starts,changes,recoveries,nodes)
+        if observer:
+            check(sum(b-a for a,b in spans) == samples["active_steps"], "occupied")
+            observer(mode,rows,starts,spans,power,recovery_gap)
         return samples,controls,max(drains),power
     elif mode >= 8:
         from storage_budget import account
