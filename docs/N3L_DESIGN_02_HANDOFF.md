@@ -1,22 +1,31 @@
-# N3-L 项目开发交接 · DESIGN-02
+# N3-L 项目开发交接 V1.1 · M4 / DESIGN-02
 
 2026-12-13 · 公开版 · **DESIGN-01 已完成主机评审，DESIGN-02 尚未开发。** 本文是新对话入口。旧交接中的 CORE-01 启动指令仅供历史追溯。
 
+## 规划基线与当前位置
+
+[总体开发计划 V1.0](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/blob/ced9e567640a0f615ad187d90e002fd6e79eebe5/docs/N3L_MASTER_PLAN.md) · [里程碑](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/blob/ced9e567640a0f615ad187d90e002fd6e79eebe5/docs/N3L_MILESTONES.md) · [当前状态与审计](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/blob/ced9e567640a0f615ad187d90e002fd6e79eebe5/docs/N3L_CURRENT_STATE.md) · [验收矩阵](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/blob/ced9e567640a0f615ad187d90e002fd6e79eebe5/docs/N3L_ACCEPTANCE.md) · [风险登记](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/blob/ced9e567640a0f615ad187d90e002fd6e79eebe5/docs/N3L_RISK_REGISTER.md) · [计划变更](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/blob/ced9e567640a0f615ad187d90e002fd6e79eebe5/docs/N3L_CHANGELOG.md)
+
+- 首版终点为 M8 现场验收及可恢复版本交付。本次进入 M4 的第 2 项。M1 已满足 4/5，首版 Q1～Q5 待签认。M2、M3 主机阶段完成。M4 已完成 1/6。按权重计算工程覆盖约 31%，未代表已合入、可上板或已发布。
+- 预计剩余 29～44 个子阶段，按依次执行粗估 8～19 周，外部等待另计。每阶段按证据重估，不承诺交付日。当前只推进 DESIGN-02 的 R01、R02 主机部分。量化指标签认纳入 M4，不阻塞本次原型。
+- DESIGN-03 管理时钟与存储，04 处理采样及兼容，05 复核资源与混合负载，06 为无板阶段收口。未通过时归入原工作包修复，不能自动新增阶段或进入 M5。
+
 ## 1. 新对话启动指令
 
-> 继续 N3-L 项目，进入 DESIGN-02。请先阅读本文和 DESIGN-01 评审，核对云环境、公开仓库、main、PR #20、最新提交和 CI。先重放多事务 ACK 误分发反例，再在独立开发分支实现有界的回执唯一分发，开展身份认证与路径授权边界的主机原型验证。先写合同和失败测试，再实现和回归。只使用公开仓库及合成数据，保留 v1 和 Python 参考。完成文档、提交、推送、独立 PR 及对应 SHA 的 CI 核验。不得合并或关闭历史 PR，不访问其他项目，不进入实板、固件或部署工作。
+> 继续 N3-L 项目，按总体开发计划 V1.0 进入 M4 / DESIGN-02。先读本文、总体计划、当前状态、里程碑、风险与验收矩阵及 DESIGN-01 评审，核对云环境、公开仓库、main、PR #20～#22、最新提交和 CI。先重放多事务 ACK 误分发反例，再在独立开发分支实现有界的回执唯一分发，开展身份认证与路径授权边界的主机原型验证。先写合同和失败测试，再实现和回归。只使用公开仓库及合成数据，保留 v1 和 Python 参考。完成文档、提交、推送、独立 PR 及对应 SHA 的 CI 核验。不得合并或关闭历史 PR，不访问其他项目，不进入实板、固件或部署工作。
 
 ## 2. 先确认从哪里继续
 
-唯一工作仓库为 [chrenguo-stack/Greenhouse-LoRa-Core](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core)。交接时仓库为公开，PR #1～#20 均开放。分支验证通过与合入 main 分开记录。
+唯一工作仓库为 [chrenguo-stack/Greenhouse-LoRa-Core](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core)。交接时仓库为公开，PR #1～#22 均开放。分支验证通过与合入 main 分开记录。
 
 | 交接时对象 | 依据 |
 | --- | --- |
 | main | [335cf08](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/335cf084c0813a841651e89323bfac3a4a8963a2)，缺少后续模拟、C++ 核心与评审 |
 | CORE-05 | [PR #19](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/19) · e56bf7e · [CI](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48994171325) |
 | DESIGN-01 完整源码基线 | [PR #20](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/20) · design/protocol-01-review · [232110d7132814ad80a5d6957f3a572eb92d7bd8](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/commit/232110d7132814ad80a5d6957f3a572eb92d7bd8) |
-| DESIGN-01 验证 | [CI 48995237005](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48995237005) 的 cpp 和 model 成功。上阶段本地 CTest 21/21、Python 177/177。交接时重跑 design 两项通过 |
-| 本文 | docs/design-02-handoff 从 232110d 单独建立，仅新增本文。勿在文档分支上开发。新分支若需文件内引用本文，使用固定提交的 GitHub 链接，或显式带入文档 |
+| DESIGN-01 验证 | [CI 48995237005](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/48995237005) 的 cpp 和 model 成功。本次审计在 232110d 重新构建，CTest 21/21、Python 177/177 均通过 |
+| 总体计划与建议分支起点 | [PR #22](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/22) · docs/master-plan-v1 · `ced9e567640a0f615ad187d90e002fd6e79eebe5`，包含 232110d 和规划文档，源码相同 |
+| 本文 | [PR #21](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/21) · docs/design-02-handoff，仅交接文件。与 #22 分别基于 #20，均为文档 PR，当前工作流不触发。固定旧链接 b2cda24 仅供追溯 |
 
 先检查工作区、远端及真实依赖状态。云环境可能重建，预置检出可能只有默认分支。
 
@@ -27,21 +36,26 @@ gh repo view --json nameWithOwner,visibility,defaultBranchRef
 git ls-remote --heads origin
 gh pr list --state open --limit 100
 gh pr view 20 --json state,baseRefName,headRefName,headRefOid,statusCheckRollup
+gh pr view 21 --json state,headRefOid,baseRefName
+gh pr view 22 --json state,headRefOid,baseRefName
 git fetch origin refs/heads/main:refs/remotes/origin/main
 ```
 
-仅当 #20 仍在该提交且未合并、工作区干净、远端及本地均无 DESIGN-02 开发分支时，执行下列命令。检查远端地址确属上述公开仓库。若已有开发分支，先看其提交和差异再续接。若 #20 已变更或合入，先比对文件、依赖和 CI，保留更新的有效成果，不能按旧 SHA 覆盖。不要重置已有工作。
+确认远端地址后，核对 #20 与 #22 是否仍如上表。下列命令适用于两条远端分支均保留的情况。若 #20 或 #22 已合入、删除或更新，先找出同时含有效源码和最新规划的提交，比对文件及 CI。#21 只供阅读，不作源码起点。若已有 DESIGN-02 开发分支，检查后再继续开发，保留已有工作。
 
 ```sh
 git fetch origin refs/heads/design/protocol-01-review:refs/remotes/origin/design/protocol-01-review
-git rev-parse origin/design/protocol-01-review
-git branch --list '*design-02*'
+git fetch origin refs/heads/docs/master-plan-v1:refs/remotes/origin/docs/master-plan-v1
+git rev-parse origin/design/protocol-01-review origin/docs/master-plan-v1
+git merge-base --is-ancestor origin/design/protocol-01-review origin/docs/master-plan-v1
+git diff --name-only origin/design/protocol-01-review origin/docs/master-plan-v1
+git branch --list 'feature/design-02*'
 ```
 
-确认输出与上表一致，并再次确认分支未占用后创建独立分支，名称建议如下。
+仅在两条 SHA 仍与上表一致、祖先检查成功、增量只有 README 和六份规划文档、工作区干净且无现有开发分支时，从规划提交新建独立分支。不得直接在 #20、#21、#22 分支上开发。
 
 ```sh
-git switch -c feature/design-02-ack-auth 232110d7132814ad80a5d6957f3a572eb92d7bd8
+git switch -c feature/design-02-ack-auth ced9e567640a0f615ad187d90e002fd6e79eebe5
 ```
 
 ## 3. 阅读顺序与代码入口
@@ -103,7 +117,7 @@ ctest --test-dir build -R '^design[.]' -V --no-tests=error
 
 ## 6. 验证与交付边界
 
-将新测试接入 [CMake/CTest](../CMakeLists.txt)。除专项测试外运行完整回归。下列差异命令仅适用于仍以 232110d 为起点的情况；若基线已更新，替换为实际起点。
+将新测试接入 [CMake/CTest](../CMakeLists.txt)。除专项测试外运行完整回归。下列差异命令仅适用于仍以 ced9e56 为起点的情况；若基线已更新，替换为实际起点。
 
 ```sh
 cmake --build build --parallel 2
@@ -112,10 +126,11 @@ python3 -m unittest discover -s tests -v
 git status -sb
 git diff --check
 git diff --cached --check
-git diff --check 232110d HEAD
+git diff --check ced9e56 HEAD
 ```
 
 - 对注册、销毁和并发归属用例补跑 ASan/UBSan。已知 [CI 工作流](../.github/workflows/core.yml) 仅在 main 推送或以 main 为目标的 PR 触发。前序 PR 仍开放时，面向 main 的累计差异须另附实际基线到新 head 的增量比较链接。核实本次 head 对应的 cpp 和 model 结果，不复用 #20 的绿灯。此前 checkout 有 Node.js 20 弃用提示。
-- 更新 README、阶段报告和交接。中文汇报提交、独立 PR、CI 链接、反例修复、测试结果、保留假设与未解决项。发现重复执行、旧路径占窗、错误确认、无界积压或未解释差异，保留最小输入，先定位再推进相关模块。
+- 退出条件为 A1 公共分发入口与 A2 主机认证原型均有可复现证据、专项及全量回归与新 head 的 CI 通过，相关 P0/P1 无未解释的主机阻塞。单独通过查表探针不能计作完成。A2 的设备与产品限制仍须保留。
+- 在开发分支更新 docs/N3L_CURRENT_STATE.md、风险登记、README、阶段报告和交接。记录 M4 退出项、工程覆盖、剩余子阶段和工期偏差。若仅本阶段完成，其他条件不变，M4 为 2/6，工程覆盖约 32.3%。P0 立即停受影响路径，P1 阻塞对应出口，P2/P3 归入待办。涉及范围或基线变更，先按变更记录模板评估并确认。中文汇报提交、独立 PR、CI 链接、反例修复、测试结果、保留假设与未解决项。发现重复执行、旧路径占窗、错误确认、无界积压或未解释差异，保留最小输入，先定位再推进相关模块。
 - 仅使用本公开仓库、虚构标识及公开合成数据。禁止引入私有源码、历史、文档、设备信息、网络配置或生产凭据。不得合并、关闭历史 PR、发布、接入设备、无线发射、编写实板固件或部署。
 - 后续建议按独立阶段评审时钟与存储、采样兼容、资源与混合负载、硬件准入。本交接不授权自动跨入这些阶段。
