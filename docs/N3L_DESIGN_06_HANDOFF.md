@@ -2,6 +2,12 @@
 
 2026-12-14 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [状态](N3L_CURRENT_STATE.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
 
+## DESIGN-05 Q-V1.2 主机基线完成 · 可进入 M4 出口复审（Antigravity）
+
+当前 `[AGY]` 独立分支 `feature/design-05-qv12-baseline` 承接 `#45`（`614c2bd`），已完成 [Q-V1.2 主机基线对照](DESIGN_05_QV12.md)（ASan/UBSan 9/9、邻近回归 7/7，全部保留 Codex `#1～#43` 线及 `Q-V1.1` 反例不变）。
+
+至此，`[AGY]` 分支按 [Q-V1.2](N3L_Q_V1_2.md) 收口 M4 所需的全部无板主机与资料前置已齐备：① R02 双端撤销（继承 `#41`）与无 RTC 控制节点 `TS1` 认证授时（`#45`）；② R05/R06 轻量无 ACK 采样 + Mode 0 市电控制 + Mode 3 电池监测 + 极低频探测 + 拆分 2h 并发压测 / 72h 真实长稳主机基线（本分支）；③ R08 万用表 + 串口日志可落地的 B1～B6 简化台架清单（`#44`）。建议下一步切出独立 `DESIGN-06` 复审分支，按 `Q-V1.2` 正式复核 M4 出口条件（A1～A8 主机与资料口径）并呈交项目负责人拍板是否放行 M5 台架与选择合入顺序（R09）。未授权合并、M5、实板或发布。
+
 ## DESIGN-03 无 RTC 控制节点认证授时完成（Antigravity）
 
 当前 `[AGY]` 独立分支 `feature/design-03-time-sync` 承接 `#44`（`2bb0565`），已完成 [TS1 认证授时](DESIGN_03_TIME_SYNC.md)主机合同、实现、ASan/UBSan（15/15）与全量回归（CTest 54/54、Python 177/177）。Codex 既有任务线（#1～#43）及 `Q-V1.1` 原样保留。

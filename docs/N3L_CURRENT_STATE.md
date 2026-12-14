@@ -4,6 +4,12 @@
 
 **M4 / DESIGN-06 已评审，出口暂缓。** [复审证据](DESIGN_06_Q11_REVIEW.md) · [Codex 线目标 Q-V1.1](N3L_Q_V1_1.md) · [AGY 分支目标 Q-V1.2](N3L_Q_V1_2.md) · [复审交接](N3L_DESIGN_06_HANDOFF.md)。未合入 main，未进入 M5、固件、台架、现场或发布。
 
+## 2026-12-14 · DESIGN-05 Q-V1.2 主机基线对照（Antigravity）
+
+- main 335cf08。`feature/design-05-qv12-baseline` 承接 `[AGY]` [#45](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/45) 的 `614c2bd`（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49203312060)），仅面向 `Q-V1.2` 独立分支推进，Codex 既有任务线（#1～#43）、`mixed.cpp` 模式 `0..25` 与 `Q-V1.1` 反例原样保留。PR 对 main 含累计历史，[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/614c2bd...feature/design-05-qv12-baseline)仅含 `Q-V1.2` 主机回放夹具、专项审计与证据归档。
+- [DESIGN-05 Q-V1.2 主机对照](DESIGN_05_QV12.md)全部通过（合同 `866410b`，实现 `4ec609e`）：基于真实 `Router`、`Dispatcher`、`sample::Endpoint` 与 `TS1` `NodeClock`，验证 2 网关 + 8 节点（6 台电池 Mode 3 + 2 台市电 Mode 0，无 WOR）在故障接替（市电 25.275/28.150 s ≤ 30 s；电池 100.700/103.150 s 切路新样与 118.500/119.000 s 周期样均 ≤ 120 s，保留原 >60 s 负对照）、2 小时 240 条控制压测（P95 1.600/2.900 s、P99 2.425/5.750 s）与 72 小时真实长稳（在线采样 98.97%、控制确认 98.61% 且零重复、通道占用降至 18.46%/35.26%、持久写盘由 155,614 次降至 1,302 次降幅 99.16%、电池通信子系统模型能耗 0.513/0.782 Wh/日）。ASan/UBSan 9/9 与邻近回归 7/7 通过。Antigravity 工程自检。
+- 原工作包补强不重复计分。M4 仍暂缓 5/6，工程覆盖维持 38.3%，剩余 25～40 子阶段、8～19 周情景估算不变。`[AGY]` 线按 `Q-V1.2` 所需的无板主机前置条件（`#44` CR-02/简化 R08、`#45` TS1 认证授时、`#46` Q-V1.2 主机基线 + 继承 R02 控制双端撤销）已齐备，下一步可进入 `DESIGN-06` 复审 M4 出口。未授权合并、M5、实板或发布。
+
 ## 2026-12-14 · DESIGN-03 无 RTC 控制节点认证授时 TS1（Antigravity）
 
 - main 335cf08。`feature/design-03-time-sync` 承接 `[AGY]` [#44](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/44) 的 `2bb0565`（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49199814052)），仅面向 `Q-V1.2` 独立分支推进，Codex 既有任务线（#1～#43）原样保留。PR 对 main 含累计历史，[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/2bb0565...feature/design-03-time-sync)仅含 `TS1` 认证授时主机模块、专项测试与证据归档。
