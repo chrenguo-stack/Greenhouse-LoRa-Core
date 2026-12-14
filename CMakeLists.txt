@@ -142,6 +142,10 @@ if(BUILD_TESTING)
     target_link_libraries(time_sync_tests PRIVATE greenhouse_lora)
     add_test(NAME design.time_sync COMMAND time_sync_tests)
 
+    add_executable(ewm22m_tests tests/cpp/ewm22m.cpp)
+    target_link_libraries(ewm22m_tests PRIVATE greenhouse_lora)
+    add_test(NAME m5.ewm22m COMMAND ewm22m_tests)
+
     add_executable(dispatch_tests tests/cpp/dispatch.cpp)
     target_link_libraries(dispatch_tests PRIVATE greenhouse_lora)
     foreach(suite IN ITEMS ownership authentication paths)
