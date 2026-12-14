@@ -17,7 +17,9 @@
 
 首版按 [Q-V1.1](docs/N3L_Q_V1_1.md) 验收，2 个网关、最多 8 个子节点。10 节点保留为压力对照。
 
-最新见 [DESIGN-04 可靠确认与清账](docs/DESIGN_04_RECEIPTS.md)，构建后用 `ctest --test-dir build -R "^samples[.]receipts$" -V` 复核。
+最新见 [DESIGN-05 确认回传与静默检查](docs/DESIGN_05_RECEIPT_WINDOW.md)，构建后用 `ctest --test-dir build -R "^receipts[.]window$" -V` 复核。
+
+前序见 [DESIGN-04 可靠确认与清账](docs/DESIGN_04_RECEIPTS.md)，构建后用 `ctest --test-dir build -R "^samples[.]receipts$" -V` 复核。
 
 前序见 [DESIGN-02 双端撤销](docs/DESIGN_02_REVOCATION.md)，构建后用 `ctest --test-dir build -R "^design[.]revocation$" -V` 复核。
 

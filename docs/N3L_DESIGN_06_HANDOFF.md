@@ -1,8 +1,14 @@
 # N3-L · DESIGN-06 暂缓与复审交接
 
-2026-12-13 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [状态](N3L_CURRENT_STATE.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
+2026-12-14 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [状态](N3L_CURRENT_STATE.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
 
-当前分支 design-04/verified-receipts。[R05](DESIGN_04_RECEIPTS.md) 与 R02 主机通过待复审。核实公开仓库、AGENTS.md、祖先、工作树、最新 SHA 两项 CI 与状态页。保持公私隔离和 2＋8 高负载。
+当前分支 design-05/receipt-window。[R06 结论](DESIGN_05_RECEIPT_WINDOW.md)保留迟发与集中功耗反例。继续前核实公开仓库、AGENTS.md、祖先、工作树、最新 SHA 双检查和状态页。保持公私隔离、2＋8 高负载及原门槛。
+
+建议返回 DESIGN-06 整理 R08 板级安全资料，复核 R02、R05 证据。48 秒检查仅为固定对照，不增加参数扫描。R06 仍阻塞 M4，不能以脚本通过签发放行。各包独立分支与 PR，未授权合并、实板或发布。
+
+## 回传复核前入口
+
+当时分支 design-04/verified-receipts。[R05](DESIGN_04_RECEIPTS.md) 与 R02 主机通过待复审。核实公开仓库、AGENTS.md、祖先、工作树、最新 SHA 两项 CI 与状态页。保持公私隔离和 2＋8 高负载。
 
 建议下一项回 DESIGN-05，在既有迟发和命令集中反例中核对每次 18 字节确认的下行占用与唤醒成本。优先复用现有窗口，不扩大参数扫描。确认依赖同一逻辑接收库，切换独立未同步库未验证。R08 留 DESIGN-06。各包独立分支及 PR，未授权合并、实板或发布。
 

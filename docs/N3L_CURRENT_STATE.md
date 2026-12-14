@@ -1,8 +1,14 @@
 # N3-L 当前状态与开发基线审计
 
-2026-12-13 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
+2026-12-14 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
 
 **M4 / DESIGN-06 已评审，出口暂缓。** [复审证据](DESIGN_06_Q11_REVIEW.md) · [首版目标 Q-V1.1](N3L_Q_V1_1.md) · [复审交接](N3L_DESIGN_06_HANDOFF.md)。未合入 main，未进入 M5、固件、台架、现场或发布。
+
+## 2026-12-14 · DESIGN-05 回传与静默检查
+
+- main 335cf08。design-05/receipt-window 承接 [#42](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/42) 的 9c4a1de（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49176762049)）。对 main 的 PR 含累计历史，[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/9c4a1de44dafc8b02ddce7a1b42e3d54e09d05a5...design-05/receipt-window)仅限主机测试和文档。首次集成另审 R09。
+- [R06 四组固定输入](DESIGN_05_RECEIPT_WINDOW.md)交付确认窗口与排队候选。48 秒主动检查未冻结。迟发叠加忙区达 61.325 秒，加倍集中定向唤醒约 1.346 Wh/日，R06 仍为 P1。建议下一项整理 DESIGN-06 的 R08 资料与停止条件。R02、R05 证据待复核。
+- M4 暂缓 5/6，覆盖 38.3%。不重复计分。Q-V1.1 不变，剩余 25～40 子阶段、8～19 周情景估算沿用，外部等待含 CI。未启动 M5。
 
 ## 2026-12-13 · DESIGN-04 可靠确认与清账
 
