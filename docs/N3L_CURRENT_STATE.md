@@ -4,6 +4,12 @@
 
 **M4 / DESIGN-06 已评审，出口暂缓。** [复审证据](DESIGN_06_Q11_REVIEW.md) · [Codex 线目标 Q-V1.1](N3L_Q_V1_1.md) · [AGY 分支目标 Q-V1.2](N3L_Q_V1_2.md) · [复审交接](N3L_DESIGN_06_HANDOFF.md)。未合入 main，未进入 M5、固件、台架、现场或发布。
 
+## 2026-12-14 · DESIGN-03 无 RTC 控制节点认证授时 TS1（Antigravity）
+
+- main 335cf08。`feature/design-03-time-sync` 承接 `[AGY]` [#44](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/44) 的 `2bb0565`（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49199814052)），仅面向 `Q-V1.2` 独立分支推进，Codex 既有任务线（#1～#43）原样保留。PR 对 main 含累计历史，[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/2bb0565...feature/design-03-time-sync)仅含 `TS1` 认证授时主机模块、专项测试与证据归档。
+- [DESIGN-03 认证授时](DESIGN_03_TIME_SYNC.md)主机通过（合同 `be3c7c0`，实现 `3d5b9e9`）：补齐无独立 RTC 远端控制/混合节点冷启动拒控、71 字节 `TS1` 认证授时（独立 Python HMAC 固定向量 `edbcb6c22d640e5e1f355eab32937db2` 一致）、50 ppm 晶振漂移边界、6 小时失同步自动停控、防重放/防回拨及断电重启后 `R1` 高水位持续防重做。ASan/UBSan 15/15、全量 CTest 54/54、Python 177/177 通过。Antigravity 工程自检。
+- 原工作包补强不重复计分。M4 仍暂缓 5/6，工程覆盖维持 38.3%，剩余 25～40 子阶段、8～19 周情景估算不变。下一步在 `[AGY]` 线执行 `DESIGN-05` 的 `Q-V1.2` 最小主机对照（无 ACK 轻量采样 + Mode 0 市电控制 + Mode 3 电池监测 + 极低频探测 + 拆分 2h 并发压测 / 72h 真实长稳），再交 `DESIGN-06` 复审 M4 出口。未授权合并、M5、实板或发布。
+
 ## 2026-12-14 · CR-02 / Q-V1.2 变更与 R05 独立复审（Antigravity）
 
 - main 335cf08。docs/cr-02-q-v1-2 承接 [#43](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/43) 的 04307e6（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49182177920)），并同步 [#40](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/40) 的方案 A 协作规范至 [AGENTS.md](../AGENTS.md)。PR 对 main 含累计历史，[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/04307e6...docs/cr-02-q-v1-2)仅含文档与变更登记；Codex 既有任务线（#1～#43）原样保留。

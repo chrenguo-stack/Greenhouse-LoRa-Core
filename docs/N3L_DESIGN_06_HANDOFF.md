@@ -2,6 +2,12 @@
 
 2026-12-14 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [状态](N3L_CURRENT_STATE.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
 
+## DESIGN-03 无 RTC 控制节点认证授时完成（Antigravity）
+
+当前 `[AGY]` 独立分支 `feature/design-03-time-sync` 承接 `#44`（`2bb0565`），已完成 [TS1 认证授时](DESIGN_03_TIME_SYNC.md)主机合同、实现、ASan/UBSan（15/15）与全量回归（CTest 54/54、Python 177/177）。Codex 既有任务线（#1～#43）及 `Q-V1.1` 原样保留。
+
+建议 `[AGY]` 线紧接下一步：切出 `feature/design-05-qv12-baseline`，按 [Q-V1.2](N3L_Q_V1_2.md) 完成「无 ACK 轻量单帧采样 + 市电控制/混合节点 Mode 0 常听（无 WOR）+ 电池监测节点 Mode 3 休眠与极低频探测 + 拆分 2h 并发压测 / 72h 真实长稳」的最小主机对照与对比表，随后结合已简化的 [R08 万用表+串口台架清单](N3L_BENCH_REVIEW.md) 与 R02 控制双端撤销提交 `DESIGN-06` 复审 M4 出口。未授权合并、M5、实板或发布。
+
 ## CR-02 / Q-V1.2 独立分支入口（Antigravity）
 
 当前 `[AGY]` 独立分支 `docs/cr-02-q-v1-2` 承接 Codex `#43`（`04307e6`），不修改 Codex 既有任务线（#1～#43）及 `Q-V1.1`。继续前核对公开仓库、方案 A [AGENTS.md](../AGENTS.md)、祖先、工作树、最新 SHA 双检查与状态页。

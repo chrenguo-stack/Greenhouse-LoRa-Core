@@ -15,7 +15,7 @@
 
 先读[总体计划 V1.0](docs/N3L_MASTER_PLAN.md)、[当前状态与证据](docs/N3L_CURRENT_STATE.md)和[里程碑退出条件](docs/N3L_MILESTONES.md)。[验收矩阵](docs/N3L_ACCEPTANCE.md)、[风险登记](docs/N3L_RISK_REGISTER.md)及[变更记录](docs/N3L_CHANGELOG.md)用于阶段复审。
 
-首版按 [Q-V1.1](docs/N3L_Q_V1_1.md) 验收（Codex 线，2 个网关、最多 8 个子节点；10 节点保留为压力对照）。`[AGY]` 独立变更分支见 [CR-02 / Q-V1.2](docs/N3L_Q_V1_2.md)（周期采样对齐 N3-W 轻量模式、控制节点改由市电供电、保留极低频探测）。
+首版按 [Q-V1.1](docs/N3L_Q_V1_1.md) 验收（Codex 线，2 个网关、最多 8 个子节点；10 节点保留为压力对照）。`[AGY]` 独立变更分支见 [CR-02 / Q-V1.2](docs/N3L_Q_V1_2.md)（周期采样对齐 N3-W 轻量模式、控制节点改由市电供电、保留极低频探测）与 [DESIGN-03 无 RTC 控制节点认证授时（TS1）](docs/DESIGN_03_TIME_SYNC.md)，构建后用 `ctest --test-dir build -R "^design[.]time_sync$" -V` 复核。
 
 最新见 [DESIGN-05 确认回传与静默检查](docs/DESIGN_05_RECEIPT_WINDOW.md)，构建后用 `ctest --test-dir build -R "^receipts[.]window$" -V` 复核。
 
