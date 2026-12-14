@@ -27,12 +27,13 @@ Config cfg(unsigned gen, unsigned char key_byte = 0) {
     return {3, 4, gen, node, root, {Session{gen}, Sequence{0}}, {Session{gen}, Sequence{0}}};
 }
 
-Router make_route(BootId boot, const GatewayId& active) {
-    Router r(node, boot, Tick{0}, RoutingConfig{5, 100000, 1});
-    CHECK(r.advance(Tick{0}, boot, {{active, 1, -50}}).status == Status::ok);
-    CHECK(r.advance(Tick{5}, boot).status == Status::ok);
-    return r;
-}
+struct ActiveRoute : Router {
+    ActiveRoute(BootId boot, const GatewayId& active)
+        : Router(node, boot, Tick{0}, RoutingConfig{5, 100000, 1}) {
+        CHECK(advance(Tick{0}, boot, {{active, 1, -50}}).status == Status::ok);
+        CHECK(advance(Tick{5}, boot).status == Status::ok);
+    }
+};
 
 std::string hop(unsigned gen, K kind, const Router& r, const GatewayId& gw, const Packet& p) {
     auto key = issue_forward_key(trust, cfg(gen), gw, kind).value();
@@ -40,7 +41,7 @@ std::string hop(unsigned gen, K kind, const Router& r, const GatewayId& gw, cons
 }
 
 void test_vector_and_tamper() {
-    auto r = make_route(BootId{1}, gw_a);
+    ActiveRoute r(BootId{1}, gw_a);
     auto pkt = issue_time_sync(cfg(1), r.state(), 1, Time{1'700'000'000, 1});
     CHECK(pkt.has_value());
     CHECK(pkt->size() == 71);
@@ -69,7 +70,7 @@ void test_vector_and_tamper() {
     CHECK(clk.apply(r, gw_a, wrong_key, 10) == TimeSyncResult::auth);
     CHECK(clk.apply(r, gw_b, *pkt, 10) == TimeSyncResult::path);
 
-    auto r_boot2 = make_route(BootId{2}, gw_a);
+    ActiveRoute r_boot2(BootId{2}, gw_a);
     CHECK(clk.apply(r_boot2, gw_a, *pkt, 10) == TimeSyncResult::path);
 
     auto bad_err = issue_time_sync(cfg(1), r.state(), 1, Time{1'700'000'000, 6});
@@ -79,7 +80,7 @@ void test_vector_and_tamper() {
 }
 
 void test_drift_expiry_replay_and_rollback() {
-    auto r = make_route(BootId{1}, gw_a);
+    ActiveRoute r(BootId{1}, gw_a);
     NodeClock clk(cfg(1)); // default: 50 ppm, max_age = 21600 s (6h), max_initial_error = 5 s
 
     auto s1 = issue_time_sync(cfg(1), r.state(), 1, Time{1000, 1}).value();
@@ -127,53 +128,67 @@ void test_end_to_end_boot_powercycle_control() {
     };
     auto cs = open("ctrl", Open::install);
     auto ns = open("node", Open::install);
-    auto cr = make_route(ns->boot(), gw_a);
-    auto nr = make_route(ns->boot(), gw_a);
+    ActiveRoute cr(ns->boot(), gw_a);
+    ActiveRoute nr(ns->boot(), gw_a);
     unsigned effects = 0;
     auto effect = [&](const Command&) { ++effects; };
 
+    auto tick_both = [](Router& r1, Router& r2, unsigned t) {
+        CHECK(r1.advance(Tick{t}, r1.state().boot).status == Status::ok);
+        CHECK(r2.advance(Tick{t}, r2.state().boot).status == Status::ok);
+    };
+
     Dispatcher controller(cfg(1), 4, effect, cs, trust, ControlEnd::controller);
-    Dispatcher endpoint(cfg(1), 4, effect, ns, trust, ControlEnd::node);
-    NodeClock clock(cfg(1));
+    std::string sync1;
+    {
+        Dispatcher endpoint(cfg(1), 4, effect, ns, trust, ControlEnd::node);
+        NodeClock clock(cfg(1));
 
-    // Command 1 valid in [1000, 1010).
-    Command c1{{node, CommandId{1}}, "valve_open", WireTime{1000}, WireTime{1010}};
-    CHECK(controller.add(c1, 10) == Status::ok);
-    auto pkt1 = hop(1, K::request, cr, gw_a, controller.poll(CommandId{1}, cr, Sequence{0}).value());
+        // Command 1 valid in [1000, 1010), attempt timeout 2 s, up to 2 retries.
+        tick_both(cr, nr, 1000);
+        Command c1{{node, CommandId{1}}, "valve_open", WireTime{1000}, WireTime{1010}};
+        CHECK(controller.add(c1, 2, Retry{2, 1}) == Status::ok);
+        auto pkt1 = hop(1, K::request, cr, gw_a, controller.poll(CommandId{1}, cr, Sequence{0}).value());
 
-    // 1) Cold boot without time sync: must fail-closed with "clock" and zero effects.
-    auto d_unready = endpoint.receive(nr, gw_a, K::request, pkt1, clock.now(50));
-    CHECK(d_unready.action == "clock" && effects == 0);
+        // 1) Cold boot without time sync: must fail-closed with "clock" and zero effects.
+        auto d_unready = endpoint.receive(nr, gw_a, K::request, pkt1, clock.now(50));
+        CHECK(d_unready.action == "clock" && effects == 0);
 
-    // 2) T1 sends authenticated time sync over active gateway A at mono=50 -> epoch=1002±1.
-    auto sync1 = issue_time_sync(cfg(1), cr.state(), 1, Time{1002, 1}).value();
-    CHECK(clock.apply(nr, gw_a, sync1, 50) == TimeSyncResult::ok);
+        // 2) T1 sends authenticated time sync over active gateway A at mono=53 -> epoch=1003±1.
+        tick_both(cr, nr, 1003);
+        sync1 = issue_time_sync(cfg(1), cr.state(), 1, Time{1003, 1}).value();
+        CHECK(clock.apply(nr, gw_a, sync1, 53) == TimeSyncResult::ok);
 
-    // Retried command 1 with new sequence now executes once (1002±1 is inside [1000, 1010)).
-    auto pkt1_retry =
-        hop(1, K::request, cr, gw_a, controller.poll(CommandId{1}, cr, Sequence{1}).value());
-    auto d_ok = endpoint.receive(nr, gw_a, K::request, pkt1_retry, clock.now(50));
-    CHECK(d_ok.action == "execute" && effects == 1);
+        // Retried command 1 with new sequence now executes once (1003±1 is inside [1000, 1010)).
+        auto pkt1_retry =
+            hop(1, K::request, cr, gw_a, controller.poll(CommandId{1}, cr, Sequence{1}).value());
+        auto d_ok = endpoint.receive(nr, gw_a, K::request, pkt1_retry, clock.now(53));
+        CHECK(d_ok.action == "execute" && effects == 1);
 
-    // 3) Simulate 6h+ without resync -> clock expires -> control command 2 blocked.
-    Command c2{{node, CommandId{2}}, "valve_close", WireTime{23000}, WireTime{23010}};
-    CHECK(controller.add(c2, 10) == Status::ok);
-    auto pkt2 = hop(1, K::request, cr, gw_a, controller.poll(CommandId{2}, cr, Sequence{2}).value());
-    auto d_expired_clk = endpoint.receive(nr, gw_a, K::request, pkt2, clock.now(50 + 21601));
-    CHECK(d_expired_clk.action == "clock" && effects == 1);
+        // 3) Simulate 6h+ without resync -> clock expires -> control command 2 blocked.
+        tick_both(cr, nr, 23000);
+        Command c2{{node, CommandId{2}}, "valve_close", WireTime{23000}, WireTime{23010}};
+        CHECK(controller.add(c2, 2, Retry{1, 1}) == Status::ok);
+        auto pkt2 = hop(1, K::request, cr, gw_a, controller.poll(CommandId{2}, cr, Sequence{2}).value());
+        auto d_expired_clk = endpoint.receive(nr, gw_a, K::request, pkt2, clock.now(53 + 21601));
+        CHECK(d_expired_clk.action == "clock" && effects == 1);
+    }
 
     // 4) Simulate power cycle on RTC-less control node (reopen Recovery -> boot increments,
     //    new NodeClock starts unsynchronized, new session gen=2).
     ns.reset();
     ns = open("node", Open::resume);
-    auto nr2 = make_route(ns->boot(), gw_b); // Also switched to backup gateway B.
-    auto cr2 = make_route(ns->boot(), gw_b);
+    // Command 1 execution record survived power cycle on disk.
+    CHECK(ns->lookup(CommandId{1}).has_value());
+    ActiveRoute nr2(ns->boot(), gw_b); // Also switched to backup gateway B.
+    ActiveRoute cr2(ns->boot(), gw_b);
+    tick_both(cr2, nr2, 25000);
     Dispatcher controller2(cfg(2), 4, effect, cs, trust, ControlEnd::controller);
     Dispatcher endpoint2(cfg(2), 4, effect, ns, trust, ControlEnd::node);
     NodeClock clock2(cfg(2));
 
     Command c3{{node, CommandId{3}}, "fan_on", WireTime{25000}, WireTime{25010}};
-    CHECK(controller2.add(c3, 10) == Status::ok);
+    CHECK(controller2.add(c3, 2, Retry{2, 1}) == Status::ok);
     auto pkt3 =
         hop(2, K::request, cr2, gw_b, controller2.poll(CommandId{3}, cr2, Sequence{0}).value());
     // Before resync after power cycle -> rejected with "clock".
@@ -184,15 +199,18 @@ void test_end_to_end_boot_powercycle_control() {
     CHECK(clock2.apply(nr2, gw_b, sync1, 10) != TimeSyncResult::ok);
 
     // Fresh T1 sync over backup gateway B restores control.
-    auto sync2 = issue_time_sync(cfg(2), cr2.state(), 1, Time{25002, 1}).value();
-    CHECK(clock2.apply(nr2, gw_b, sync2, 10) == TimeSyncResult::ok);
+    tick_both(cr2, nr2, 25003);
+    auto sync2 = issue_time_sync(cfg(2), cr2.state(), 1, Time{25003, 1}).value();
+    CHECK(clock2.apply(nr2, gw_b, sync2, 13) == TimeSyncResult::ok);
     auto pkt3_retry =
         hop(2, K::request, cr2, gw_b, controller2.poll(CommandId{3}, cr2, Sequence{1}).value());
-    auto d3 = endpoint2.receive(nr2, gw_b, K::request, pkt3_retry, clock2.now(10));
+    auto d3 = endpoint2.receive(nr2, gw_b, K::request, pkt3_retry, clock2.now(13));
     CHECK(d3.action == "execute" && effects == 2);
 
-    // Command 1 already persisted in R1 must not re-execute even after power cycle & resync.
-    CHECK(ns->lookup(CommandId{1}).has_value());
+    // Reusing old CommandId{1} after power cycle & resync must still be blocked by R1 high-water.
+    Command c1_reused{{node, CommandId{1}}, "valve_open", WireTime{25000}, WireTime{25010}};
+    auto d_reused = ns->accept(c1_reused, clock2.now(13), effect);
+    CHECK(d_reused.action != "execute" && effects == 2);
 }
 } // namespace
 
