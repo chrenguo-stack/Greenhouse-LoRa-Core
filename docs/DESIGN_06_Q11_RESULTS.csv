@@ -1,0 +1,5 @@
+profile,case,samples,received,timely,stored,recovered,sample_retries,commands,confirmed,expired_unsent,unknown,effects,command_retries,p95_ms,p99_ms,peak_jobs
+equal-work,service15-slot53,34560,34560,34320,240,240,359,6912,6830,48,34,6864,219,4050,7100,83
+standard,service14-slot53,34560,34560,34320,240,240,359,8640,8538,60,42,8580,274,2600,3925,82
+standard,service15-slot53,34560,34560,34320,240,240,359,8640,8538,60,42,8580,274,4050,7100,83
+roles,service15-slot53,25920,25920,25740,180,180,271,8640,8538,60,42,8580,275,4050,7100,63
