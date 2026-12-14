@@ -244,7 +244,7 @@ def suite_burst_2h():
             at_c = m * MINUTE + 3 * SECOND
             for c_i, n in enumerate(MAINS_NODES):
                 seq = m * 2 + c_i
-                loss = 2 if seq % 199 == 17 else int(seq % 37 == 5)
+                loss = 2 if seq % 199 == 100 else int(seq % 37 == 5)
                 events.append((at_c, "C", n, m + 1, 10 * SECOND, loss))
 
         res = run_replay(f"burst2h-f{factor}", events, horizon, factor)
@@ -276,12 +276,9 @@ def suite_soak_72h():
     horizon = 3 * DAY
     for factor in (1, 2):
         events = []
-        # Initial TS1 sync at t=0 and every 2 hours (7200 s) for mains nodes n06, n07.
-        sync_seq = Counter()
-        for t in range(0, horizon, 2 * HOUR):
-            for n in MAINS_NODES:
-                sync_seq[n] += 1
-                events.append((t, "T", n, sync_seq[n], 0, 0))
+        # Collect TS1 sync timestamps (t=0, every 2h, and after each dual-outage recovery)
+        # then assign strictly monotonic sync_seq in chronological order per node.
+        ts_times = [(t, n) for t in range(0, horizon, 2 * HOUR) for n in MAINS_NODES]
         # Ultra-low-freq probes: battery every 96 s (staggered 16 s), mains every 20 s (staggered 10 s).
         for n in BATTERY_NODES:
             for k, at in enumerate(range(SECOND // 2 + n * 16 * SECOND, horizon, 96 * SECOND), 1):
@@ -310,10 +307,14 @@ def suite_soak_72h():
                         events.append((t + 120, "P", 0, mask, 0, 0))
                     if m == 910:
                         for n in MAINS_NODES:
-                            sync_seq[n] += 1
-                            events.append((t + 120, "T", n, sync_seq[n], 0, 0))
+                            ts_times.append((t + 120, n))
                 elif mask:
                     events.append((t + 1, "P", 0, mask, 0, 0))
+
+        sync_seq = Counter()
+        for t, n in sorted(ts_times):
+            sync_seq[n] += 1
+            events.append((t, "T", n, sync_seq[n], 0, 0))
 
         # 72h samples (every 60 s for all 8 nodes = 34,560 single frames, 1/97 natural RF loss).
         for m in range(3 * 1440):
