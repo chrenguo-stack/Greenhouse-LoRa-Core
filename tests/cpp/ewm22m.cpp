@@ -40,7 +40,7 @@ struct MockPort final : EwmPort {
         ++mode_pin_writes;
         mode_history.push_back({m1, m0});
         // Model brief hardware transition busy pulse (5 ms) unless stuck low.
-        if (!aux_stuck_low) aux_busy_until_ms = clock_ms + 5;
+        if (!aux_stuck_low && aux_busy_until_ms < clock_ms + 5) aux_busy_until_ms = clock_ms + 5;
     }
 
     bool read_aux() override {
