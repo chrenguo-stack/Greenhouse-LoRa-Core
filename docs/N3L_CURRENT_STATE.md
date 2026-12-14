@@ -2,7 +2,13 @@
 
 2026-12-14 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
 
-**M4 / DESIGN-06 已评审，出口暂缓。** [复审证据](DESIGN_06_Q11_REVIEW.md) · [Codex 线目标 Q-V1.1](N3L_Q_V1_1.md) · [AGY 分支目标 Q-V1.2](N3L_Q_V1_2.md) · [复审交接](N3L_DESIGN_06_HANDOFF.md)。未合入 main，未进入 M5、固件、台架、现场或发布。
+**M4 / DESIGN-06 双线现状**：Codex 线（[Q-V1.1](N3L_Q_V1_1.md)）维持 **暂缓 5/6**（[复审证据](DESIGN_06_Q11_REVIEW.md)）；`[AGY]` 独立分支（[Q-V1.2](N3L_Q_V1_2.md)）完成 [无板收口复审](DESIGN_06_QV12_REVIEW.md)，**无板出口通过 6/6**。两条线均未合入 main，未获 M5 实板、固件、台架、现场或发布授权。见[复审交接](N3L_DESIGN_06_HANDOFF.md)。
+
+## 2026-12-14 · DESIGN-06 Q-V1.2 无板收口复审（Antigravity）
+
+- main 335cf08。`review/design-06-qv12-exit` 承接 `[AGY]` [#46](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/46) 的 `8129361`（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49204251073)），[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/8129361...review/design-06-qv12-exit)仅含正式复审报告、合成 CSV 与控制面状态更新；Codex 既有任务线（#1～#43 及 `Q-V1.1`）原样保留。
+- [DESIGN-06 Q-V1.2 复审](DESIGN_06_QV12_REVIEW.md)与[合成结果表](DESIGN_06_QV12_RESULTS.csv)对锁定提交 `8129361` 完成空目录独立复跑（重点 CTest 25/25、`recovery.interruptions` 连续 2/2、Python 177/177；候选 `#46` CI 全量 CTest 55/55 与 Python 177/177 通过），核清 A1～A8 主机与资料证据、R01～R11 风险归属与 `#43 → #46` 纯增量差异。结论：**`[AGY]` 独立分支（Q-V1.2 口径）M4 无板收口通过（6/6，工程覆盖 40.0%，剩余 M5～M8 共 24～39 子阶段）**；Codex `Q-V1.1` 线维持 M4 暂缓 5/6、覆盖 38.3%、剩余 25～40 子阶段不变。Antigravity 工程自检。
+- **独立授权前提不变**：M4 通过不自动放行 M5 上板或合并 `main`。下一步由项目负责人拍板两件事：① 是否单独签发 M5 实板台架授权（先按 [简化 R08 清单 B1～B2](N3L_BENCH_REVIEW.md) 核对实物、50 Ω 天线与合规频段）；② 是否以及如何处置 R09 合入 `main` 策略。8～19 周情景估算沿用，未授予合并、实板或发布权限。
 
 ## 2026-12-14 · DESIGN-05 Q-V1.2 主机基线对照（Antigravity）
 

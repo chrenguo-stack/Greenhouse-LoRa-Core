@@ -2,6 +2,14 @@
 
 2026-12-14 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [状态](N3L_CURRENT_STATE.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
 
+## DESIGN-06 Q-V1.2 无板出口通过 · 等待 M5 与 R09 拍板（Antigravity）
+
+当前 `[AGY]` 独立分支 `review/design-06-qv12-exit` 承接 `#46`（`8129361`），已完成 [DESIGN-06 Q-V1.2 正式复审](DESIGN_06_QV12_REVIEW.md)与[合成结果表](DESIGN_06_QV12_RESULTS.csv)（锁定提交独立空目录复跑重点 CTest 25/25、`recovery.interruptions` 2/2、Python 177/177；候选 `#46` CI 全量 55/55 + 177/177）。Codex 既有任务线（#1～#43）及 `Q-V1.1` 暂缓结论原样保留。
+
+在 `[AGY]` 分支 `Q-V1.2` 口径下，**M4 无板出口已通过（6/6，覆盖 40.0%）**。下一步须等待项目负责人明确拍板两项独立授权，执行体不得自行越界：
+1. **R09 合入 `main` 策略**：是否将 `[AGY]` 候选链合入 `main`（或继续保持分支评审），并确认历史 PR 处理方式；
+2. **M5 实板台架授权**：是否正式启动 M5，先按 [简化 R08 清单 B1～B2](N3L_BENCH_REVIEW.md) 完成实际板卡引脚、50 Ω 天线、合规频段与电源轨核验后再依次推进 B3～B6 实板验证。
+
 ## DESIGN-05 Q-V1.2 主机基线完成 · 可进入 M4 出口复审（Antigravity）
 
 当前 `[AGY]` 独立分支 `feature/design-05-qv12-baseline` 承接 `#45`（`614c2bd`），已完成 [Q-V1.2 主机基线对照](DESIGN_05_QV12.md)（ASan/UBSan 9/9、邻近回归 7/7，全部保留 Codex `#1～#43` 线及 `Q-V1.1` 反例不变）。
