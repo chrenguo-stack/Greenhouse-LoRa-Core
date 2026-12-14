@@ -2,7 +2,14 @@
 
 2026-12-14 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
 
-**M4 / DESIGN-06 已评审，出口暂缓。** [复审证据](DESIGN_06_Q11_REVIEW.md) · [首版目标 Q-V1.1](N3L_Q_V1_1.md) · [复审交接](N3L_DESIGN_06_HANDOFF.md)。未合入 main，未进入 M5、固件、台架、现场或发布。
+**M4 / DESIGN-06 已评审，出口暂缓。** [复审证据](DESIGN_06_Q11_REVIEW.md) · [Codex 线目标 Q-V1.1](N3L_Q_V1_1.md) · [AGY 分支目标 Q-V1.2](N3L_Q_V1_2.md) · [复审交接](N3L_DESIGN_06_HANDOFF.md)。未合入 main，未进入 M5、固件、台架、现场或发布。
+
+## 2026-12-14 · CR-02 / Q-V1.2 变更与 R05 独立复审（Antigravity）
+
+- main 335cf08。docs/cr-02-q-v1-2 承接 [#43](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/43) 的 04307e6（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49182177920)），并同步 [#40](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/40) 的方案 A 协作规范至 [AGENTS.md](../AGENTS.md)。PR 对 main 含累计历史，[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/04307e6...docs/cr-02-q-v1-2)仅含文档与变更登记；Codex 既有任务线（#1～#43）原样保留。
+- **Antigravity 独立复审（PR #42 / R05）**：在隔离目录对 `9c4a1de` 复跑 ASan/UBSan 专项 CTest 8/8 通过，并用独立 Python HMAC 脚本复核固定向量一致；确认移除裸 `confirm(id)` 后主机原型有条件通过，同时指出 18 字节 A1 无批号/节点号、协商能力位未升级，且下游 [#43](DESIGN_05_RECEIPT_WINDOW.md) 暴露出逐批确认与 48 秒轮询导致通道占用 48.85%、单机能耗 1.154～1.426 Wh/日。
+- **CR-02 / Q-V1.2 确认与归档**：按项目负责人确认发布 [Q-V1.2](N3L_Q_V1_2.md) 与 [CR-02 记录](N3L_CHANGELOG.md)：只简化周期采样（对齐 N3-W 轻量单帧、无逐批 ACK 与强制清账，正常在线到达率 ≥ 98%）、不放松控制命令底线（D2+H1+R1 与零误动不变）、控制节点改由市电降压供电（仅电池监测节点受 ≤ 1 Wh/日通信预算约束）、保留极低频链路健康探测并将监测接替放宽至 120 秒。Antigravity 工程自检。
+- 纯变更与规范文档不重复计分。M4 仍暂缓 5/6，工程覆盖维持 38.3%，剩余 25～40 子阶段、8～19 周情景估算不变。下一步在 `[AGY]` 线按 Q-V1.2 补跑轻量采样 + 极低频探测主机对照，并推进 R08 板级资料审查。未授权合并、M5、实板或发布。
 
 ## 2026-12-14 · DESIGN-05 回传与静默检查
 

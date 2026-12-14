@@ -2,6 +2,14 @@
 
 2026-12-14 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [状态](N3L_CURRENT_STATE.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
 
+## CR-02 / Q-V1.2 独立分支入口（Antigravity）
+
+当前 `[AGY]` 独立分支 `docs/cr-02-q-v1-2` 承接 Codex `#43`（`04307e6`），不修改 Codex 既有任务线（#1～#43）及 `Q-V1.1`。继续前核对公开仓库、方案 A [AGENTS.md](../AGENTS.md)、祖先、工作树、最新 SHA 双检查与状态页。
+
+建议 `[AGY]` 线下一步：① 在 DESIGN-05 按 [Q-V1.2](N3L_Q_V1_2.md) 补跑「轻量单帧采样（无逐批 ACK）+ 极低频链路探测 + 市电控制节点 / 电池监测节点分列」的最小主机对照，验证 R06 带宽、120 秒监测接替与电池功耗收敛；② 在 DESIGN-06 补齐 R08 脱敏板级安全资料与停止条件，并联合 R02 控制双端撤销重新评定 M4 出口。保留已有 S1/A1 回归与历史反例，未授权合并、M5、实板或发布。
+
+## Codex 线入口（#43 回传复核后）
+
 当前分支 design-05/receipt-window。[R06 结论](DESIGN_05_RECEIPT_WINDOW.md)保留迟发与集中功耗反例。继续前核实公开仓库、AGENTS.md、祖先、工作树、最新 SHA 双检查和状态页。保持公私隔离、2＋8 高负载及原门槛。
 
 建议返回 DESIGN-06 整理 R08 板级安全资料，复核 R02、R05 证据。48 秒检查仅为固定对照，不增加参数扫描。R06 仍阻塞 M4，不能以脚本通过签发放行。各包独立分支与 PR，未授权合并、实板或发布。
