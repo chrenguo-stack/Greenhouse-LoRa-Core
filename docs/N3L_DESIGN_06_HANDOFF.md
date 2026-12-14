@@ -2,6 +2,12 @@
 
 2026-12-14 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [状态](N3L_CURRENT_STATE.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
 
+## M5 实板台架已授权启动 · EWM22M 驱动主机前置完成（Antigravity）
+
+2026-12-14，项目负责人正式拍板：① 继续保持分支不合入 `main`（R09 保持开放）；② **批准授权在 `[AGY]` 独立分支启动 M5 实板台架**（按 Q-V1.2 与简化清单 B1～B6 执行）。
+
+当前 `[AGY]` 分支 `feature/m5-01-ewm22m-driver` 承接 `#47`（`9e0349a`），已登记 [M5 台架计划](M5_BENCH_PLAN.md)并交付零 OS/OpenSSL 依赖的通用 C++17 `Ewm22mDriver`（Debug 5/5、ASan/UBSan 5/5 通过）。M5 实板计分维持 0/6。下一步待项目负责人确认桌面实物 **B1～B2** 安全核对（可用板数、50 Ω IPEX 天线、合规频段/功率档、万用表 5V/3.3V 轨压及本地烧录方式）后，即可在私有产品仓产出最小 ESP32-C6 台架固件开展 B3～B6 实测。
+
 ## DESIGN-06 Q-V1.2 无板出口通过 · 等待 M5 与 R09 拍板（Antigravity）
 
 当前 `[AGY]` 独立分支 `review/design-06-qv12-exit` 承接 `#46`（`8129361`），已完成 [DESIGN-06 Q-V1.2 正式复审](DESIGN_06_QV12_REVIEW.md)与[合成结果表](DESIGN_06_QV12_RESULTS.csv)（锁定提交独立空目录复跑重点 CTest 25/25、`recovery.interruptions` 2/2、Python 177/177；候选 `#46` CI 全量 55/55 + 177/177）。Codex 既有任务线（#1～#43）及 `Q-V1.1` 暂缓结论原样保留。

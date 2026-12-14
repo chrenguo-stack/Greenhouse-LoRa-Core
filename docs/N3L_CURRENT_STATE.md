@@ -2,7 +2,13 @@
 
 2026-12-14 · [总体计划 V1.0](N3L_MASTER_PLAN.md) · [里程碑](N3L_MILESTONES.md) · [验收](N3L_ACCEPTANCE.md) · [风险](N3L_RISK_REGISTER.md) · [变更](N3L_CHANGELOG.md)
 
-**M4 / DESIGN-06 双线现状**：Codex 线（[Q-V1.1](N3L_Q_V1_1.md)）维持 **暂缓 5/6**（[复审证据](DESIGN_06_Q11_REVIEW.md)）；`[AGY]` 独立分支（[Q-V1.2](N3L_Q_V1_2.md)）完成 [无板收口复审](DESIGN_06_QV12_REVIEW.md)，**无板出口通过 6/6**。两条线均未合入 main，未获 M5 实板、固件、台架、现场或发布授权。见[复审交接](N3L_DESIGN_06_HANDOFF.md)。
+**双线现状**：Codex 线（[Q-V1.1](N3L_Q_V1_1.md)）维持 M4 **暂缓 5/6**（[复审证据](DESIGN_06_Q11_REVIEW.md)）；`[AGY]` 独立分支（[Q-V1.2](N3L_Q_V1_2.md)）已完成 [M4 无板收口通过 6/6](DESIGN_06_QV12_REVIEW.md) 并获项目负责人**批准授权启动 M5 实板台架**（2026-12-14，详见 [M5 台架计划](M5_BENCH_PLAN.md)）。按负责人决定，两条线均**继续保持分支不合入 main**（R09 保持开放），未授予现场或发布权限。见[复审交接](N3L_DESIGN_06_HANDOFF.md)。
+
+## 2026-12-14 · M5 授权启动与通用 EWM22M 驱动（Antigravity）
+
+- main 335cf08。`feature/m5-01-ewm22m-driver` 承接 `[AGY]` [#47](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/47) 的 `9e0349a`（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49209293728)），[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/9e0349a...feature/m5-01-ewm22m-driver)记录 M5 实板台架授权、执行映射及通用可移植 C++17 `Ewm22mDriver` 与主机故障注入测试；Codex 既有任务线（#1～#43 及 `Q-V1.1`）原样保留。
+- [M5 台架计划与 EWM22M 驱动](M5_BENCH_PLAN.md)主机前置完成（合同 `64dec0c`，实现 `811719c`）：新增零 OS/OpenSSL 依赖的 [ewm22m.hpp](../include/greenhouse_lora/ewm22m.hpp) / [ewm22m.cpp](../src/ewm22m.cpp)，覆盖 Mode 0/2/3 状态机（首版禁止 WOR Mode 1）、AUX 有界防卡死等待（含 ≥ 2 ms 稳定余量）、Mode 2（9600 8N1）`C0/C1/C2` 寄存器读写与回显校验、Mode 0 定点 3 字节头封装及 240 B 上限保护。Debug 与 ASan/UBSan 均 **5/5 通过**。Antigravity 工程自检。
+- 主机驱动前置不提前计入 M5 实板分值：`[AGY]` 分支当前 M4 6/6、**M5 0/6（已授权启动）**、工程覆盖维持 **40.0%**，剩余 M5～M8 共 24～39 子阶段。下一步待项目负责人确认桌面实物 B1～B2 安全核对（板数、50 Ω 天线、合规频段与 5V/3.3V 万用表轨压）后，产出最小 ESP32-C6 台架固件推进 B3～B6 实板实测。继续保持不合入 `main`。
 
 ## 2026-12-14 · DESIGN-06 Q-V1.2 无板收口复审（Antigravity）
 

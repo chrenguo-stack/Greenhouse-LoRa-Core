@@ -27,3 +27,19 @@
 - **AUX 安全时序**：上电初始化、模式切换前后、每次发送前后均须等待 `AUX == HIGH` 并满足至少 `2 ms` 稳定余量，且带有界超时（默认 `1000 ms`）；若 `AUX` 持续卡低，必须返回 `EwmResult::aux_timeout` 而不是死循环阻塞采集/主循环。`AUX == HIGH` 仅表示本地缓冲完成，**绝不代表对端已接收**。
 - **Mode 2 寄存器编解码**：支持 `C1` 读取（含 `0x00..0x06` 参数区与 `0x80..0x86` 产品信息区）、`C0` 持久化写入与 `C2` 临时写入；写回须逐字节核对回显头 `C1 + start + len + payload`，截断、错头或数据不符必须拒绝。编码工具校验 `REG0`（波特率/校验/空速，例如 `38400 8N1 + 2.4 kbps = 0xA2`、`9600 8N1 + 1.2 kbps = 0x61`）、`REG1`（分包档 240/128/64/32 B、发射功率 22/17/13/10 dBm）、`REG2`（信道 `0..83` 对应 `410.125..493.125 MHz`）、`REG3`（定点模式开关、RSSI 尾字节、LBT，**强制关闭模组中继位 bit5**）。
 - **Mode 0 定点发送与接收**：仅允许在 `normal_0` 模式调用 `send_fixed(target_addr, channel, payload)`，组装 3 字节定点头（`ADDH, ADDL, CH`）+ 负载；负载为空或超过当前分包上限（最大 `240 B`）立即拒绝；在 `sleep_3` 或 `config_2` 调用发送立即返回 `EwmResult::wrong_mode`。
+
+## 实现与主机复核证据（Antigravity 工程自检）
+
+- 合同与失败测试提交 `64dec0c` 在旧库上因缺少 `greenhouse_lora/ewm22m.hpp` 按预期编译失败。
+- 最小实现提交 `811719c` 新增 [ewm22m.hpp](../include/greenhouse_lora/ewm22m.hpp) 与 [ewm22m.cpp](../src/ewm22m.cpp)（零 OS / 零 OpenSSL 依赖，可直接编入 ESP32-C6 固件）及故障注入测试 [ewm22m.cpp](../tests/cpp/ewm22m.cpp)。
+- 环境：Linux x86-64、G++ 13.3.0、C++17 Debug、Python 3.12.16。构建均在仓库外独立目录执行。
+- **验证结果**：Debug 构建 `core.*` + `design.time_sync` + `m5.ewm22m` **5/5 通过**；ASan/UBSan（`-fsanitize=address,undefined`）同组 **5/5 通过**（无越界、UAF 或未定义行为）；完整 56 项 CTest 与 177 项 Python 由 GitHub Actions 双检查验证。
+
+```sh
+ctest --test-dir build -R '^(m5[.]ewm22m|design[.]time_sync|qv12[.]baseline)$' -V --no-tests=error
+```
+
+## 实板入口门禁（M5-01 / B1～B2，需台架实物确认）
+
+- 尚未执行任何实板上电或无线发射，M5 实板计分维持 **0/6**。
+- 进入 B3 烧录与单板读配置前，需在本地桌面按 [B1～B2](N3L_BENCH_REVIEW.md) 确认：① 实板数量（1/2/3 块）、50 Ω IPEX 天线已接牢；② 合规频段（433 MHz 或 470 MHz）及台架首测功率档（建议先 10 dBm）；③ 万用表确认 5V/3.3V 空载正常、无异常发热或连环复位；④ 确认本地烧录工具链（ESPHome 或 ESP-IDF）以便产出对应最小台架固件。

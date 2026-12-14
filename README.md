@@ -15,7 +15,7 @@
 
 先读[总体计划 V1.0](docs/N3L_MASTER_PLAN.md)、[当前状态与证据](docs/N3L_CURRENT_STATE.md)和[里程碑退出条件](docs/N3L_MILESTONES.md)。[验收矩阵](docs/N3L_ACCEPTANCE.md)、[风险登记](docs/N3L_RISK_REGISTER.md)及[变更记录](docs/N3L_CHANGELOG.md)用于阶段复审。
 
-首版按 [Q-V1.1](docs/N3L_Q_V1_1.md) 验收（Codex 线，2 个网关、最多 8 个子节点；10 节点保留为压力对照）。`[AGY]` 独立变更分支见 [CR-02 / Q-V1.2](docs/N3L_Q_V1_2.md)、[DESIGN-03 无 RTC 控制节点认证授时（TS1）](docs/DESIGN_03_TIME_SYNC.md)（`ctest --test-dir build -R "^design[.]time_sync$" -V`）、[DESIGN-05 Q-V1.2 主机基线对照](docs/DESIGN_05_QV12.md)（`ctest --test-dir build -R "^qv12[.]baseline$" -V`）与 [DESIGN-06 Q-V1.2 无板收口复审](docs/DESIGN_06_QV12_REVIEW.md)（`[AGY]` 线 M4 无板出口通过 6/6，待独立授权进入 M5 与 R09 合入拍板）。
+首版按 [Q-V1.1](docs/N3L_Q_V1_1.md) 验收（Codex 线，2 个网关、最多 8 个子节点；10 节点保留为压力对照）。`[AGY]` 独立变更分支见 [CR-02 / Q-V1.2](docs/N3L_Q_V1_2.md)、[DESIGN-03 无 RTC 控制节点认证授时（TS1）](docs/DESIGN_03_TIME_SYNC.md)（`ctest --test-dir build -R "^design[.]time_sync$" -V`）、[DESIGN-05 Q-V1.2 主机基线对照](docs/DESIGN_05_QV12.md)（`ctest --test-dir build -R "^qv12[.]baseline$" -V`）、[DESIGN-06 Q-V1.2 无板收口复审](docs/DESIGN_06_QV12_REVIEW.md)（M4 通过 6/6）与 [M5 实板台架与 EWM22M 驱动](docs/M5_BENCH_PLAN.md)（已获 M5 授权，分支保持不合入 `main`，`ctest --test-dir build -R "^m5[.]ewm22m$" -V`）。
 
 最新见 [DESIGN-05 确认回传与静默检查](docs/DESIGN_05_RECEIPT_WINDOW.md)，构建后用 `ctest --test-dir build -R "^receipts[.]window$" -V` 复核。
 
