@@ -107,6 +107,11 @@ if(BUILD_TESTING)
     add_test(NAME receipts.window COMMAND Python3::Interpreter
              "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/receipt_window.py" $<TARGET_FILE:mixed_replay>)
 
+    add_executable(qv12_replay tests/cpp/qv12_replay.cpp)
+    target_link_libraries(qv12_replay PRIVATE greenhouse_lora)
+    add_test(NAME qv12.baseline COMMAND Python3::Interpreter
+             "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpp/qv12_baseline.py" $<TARGET_FILE:qv12_replay>)
+
     add_executable(continuity_tests tests/cpp/continuity.cpp)
     target_link_libraries(continuity_tests PRIVATE greenhouse_lora)
     add_test(NAME samples.continuity COMMAND continuity_tests)
