@@ -1,0 +1,7 @@
+profile,case,factor,horizon_s,samples_online,samples_delivered,online_pct,commands,confirmed,unknown,expired,effects,p95_ms,p99_ms,busy_pct,r1_commits,bat_max_wh,mains_max_wh,verdict
+qv12-burst2h,2gw-8node-mode0-3,1,7200,960,951,99.06,240,239,1,0,240,1600,2425,21.12,728,-,-,pass
+qv12-burst2h,2gw-8node-mode0-3,2,7200,960,951,99.06,240,239,1,0,240,2900,5750,40.11,728,-,-,pass
+qv12-soak72h,2gw-8node-mode0-3,1,259200,34320,33968,98.97,432,426,3,3,429,800,1625,18.46,1302,0.513,5.190,pass
+qv12-soak72h,2gw-8node-mode0-3,2,259200,34320,33968,98.97,432,426,3,3,429,1950,2925,35.26,1302,0.782,5.579,pass
+qv11-ref-pr43,mode24-standard,1,259200,34560,34560,100.00,8640,8538,42,60,8580,2600,3925,27.71,155614,0.749,0.889,ref-qv11
+qv11-ref-pr43,mode25-concentrated,2,259200,34560,34560,100.00,8640,8538,42,60,8580,4350,7725,48.85,155614,1.346,1.426,fail-qv11-q4
