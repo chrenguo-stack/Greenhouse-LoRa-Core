@@ -195,7 +195,10 @@ void test_boot_modes_and_config() {
     cfg.fixed_transmission = true;
     cfg.enable_rssi_byte = false;
     cfg.enable_lbt = true;
+    port.regs[7] = 0xAB; // Simulate pre-configured non-zero CRYPT_H/CRYPT_L
+    port.regs[8] = 0xCD;
     check(drv.apply_config(cfg, false) == EwmResult::ok, "temporary C2 apply");
+    check(port.regs[7] == 0x00 && port.regs[8] == 0x00, "CRYPT_H/L must be cleared to 0x0000");
     check(drv.stats().persistent_writes == 0 && drv.stats().temp_writes == 1, "temp write count");
 
     EwmConfig readback{};

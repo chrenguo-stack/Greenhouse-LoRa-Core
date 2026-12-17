@@ -205,6 +205,10 @@ EwmResult Ewm22mDriver::apply_config(const EwmConfig& cfg, bool persist) {
     if (!regs) return fail(EwmResult::invalid_argument);
     const std::uint8_t opcode = persist ? cmd_write_persist : cmd_write_temp;
     if (auto res = write_registers(opcode, 0x00, regs->data(), 7); res != EwmResult::ok) return res;
+    // Explicitly clear write-only CRYPT_H/CRYPT_L (0x07..0x08) so pre-configured
+    // and factory-fresh modules always share identical RF framing (M5-04 finding).
+    const std::uint8_t zero_crypt[2]{0x00, 0x00};
+    if (auto res = write_registers(opcode, 0x07, zero_crypt, 2); res != EwmResult::ok) return res;
     normal_baud_ = baud_value(cfg.baud);
     max_payload_ = sub_packet_limit(cfg.sub_packet);
     if (persist) ++stats_.persistent_writes;
