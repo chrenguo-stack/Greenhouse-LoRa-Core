@@ -59,6 +59,12 @@
 - [R02 双端主机验证](DESIGN_02_REVOCATION.md)通过，待 DESIGN-06 复核。控制方可信停发后旧在途最多存活 10 秒，不能由此推定节点已收到撤销。建议下一项回 DESIGN-04 处理 R05。R06、R08 仍开放。
 - 不重复计分。M4 5/6，工程覆盖 38.3%，沿用剩余 25～40 子阶段、8～19 周情景估算，外部等待含 CI。Q-V1.1 不变。未启动 M5。
 
+## 2026-12-13 · 多执行体协作规范固定（Antigravity）
+
+- main 335cf08。docs/multi-agent-workflow 承接 [#39](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/39) 的 a51ab9b（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49126788593)）。CI 面向 main，PR 含累计历史，[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/a51ab9b79203ed2ec3598f3ab94e4b828b96b043...docs/multi-agent-workflow)仅更新 [AGENTS.md](../AGENTS.md)、[总体计划](N3L_MASTER_PLAN.md) 与本状态页。
+- 按项目负责人确认将多执行体协作方案 A 固化为仓库规范：沿用阶段分支命名，以 PR 标识（如 `[AGY]`）、Commit `Executed-by` 尾标及文档据实署名区分归属，只追加不改写其他执行体历史记录。Antigravity 工程自检。
+- 纯规范维护不加分。M1 5/5、M2 14/14、M3 5/5、M4 5/6，工程覆盖 38.3%，剩余 25～40 子阶段、8～19 周情景估算不变。R02、R05、R06、R08 与后续交接入口维持 [#39 复审结论](N3L_DESIGN_06_HANDOFF.md)，未进入 M5、合并或发布。
+
 ## 2026-12-13 · DESIGN-06 无板收口复审
 
 - main 335cf08。design-06/q11-exit-review 承接 [#38](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/pull/38) 的 6d055f2（[双检查成功](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/actions/runs/49124616391)）。CI 面向 main，PR 含累计历史，[独立增量](https://github.com/chrenguo-stack/Greenhouse-LoRa-Core/compare/6d055f2fa84436d0d2b7cf4f826eef502e3c9b0f...design-06/q11-exit-review)只含复审与合成记录。首次合并前另核 R09。
